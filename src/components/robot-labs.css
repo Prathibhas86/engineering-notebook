@@ -1,0 +1,70 @@
+.robot-lab {
+  margin: 1.5rem 0;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.robot-state,
+.robot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.robot-state {
+  justify-content: space-between;
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--mint);
+  color: var(--green);
+}
+.robot-track {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+  margin-top: 0.8rem;
+  text-align: center;
+}
+.robot-track span {
+  padding: 0.4rem 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.robot-track [data-current='true'] {
+  background: var(--green);
+  color: var(--bg);
+  font-weight: bold;
+  text-decoration: underline;
+}
+.robot-actions {
+  margin-top: 1rem;
+  align-items: flex-end;
+}
+.robot-actions label {
+  display: grid;
+  gap: 0.25rem;
+  flex: 2 1 10rem;
+}
+.robot-actions button,
+.robot-actions select {
+  font: inherit;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: 7px;
+  padding: 8px 12px;
+}
+.robot-lab .robot-actions button {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.robot-actions button:first-of-type {
+  background: var(--green);
+  color: var(--bg);
+}
+.robot-actions button:hover {
+  text-decoration: underline;
+}

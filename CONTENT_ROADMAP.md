@@ -50,6 +50,10 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) reuses [Robot Factory](https://codepen.io/psoms86/pen/gOwOvxB) as a Simple Factory for product selection and introduces the [Animal experiment](https://codepen.io/psoms86/pen/XWjJMLr) for copying. Both pages returned HTTP 403. The examples and shared-state correction are independent implementations, without attributing a specific bug to inaccessible source. Count the Robot Pen once across both series.
 
+### Behavior and coordination
+
+[Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx) revisits the original [Robot Pen](https://codepen.io/psoms86/pen/gOwOvxB) as inspiration. The existing creation example illustrates Simple Factory. The interchangeable movement functions and controller trace are new local experiments. The Pen source remains unverified. Count it once in the inventory.
+
 ## Requested JavaScript topics
 
 | Topic                   | Evidence from MWjYqeG                                                                                                                                              | Other Pens |
@@ -83,12 +87,11 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 ### JavaScript Design Patterns
 
-| Part | Topic                                                                    | Scope                                                                                                  |
-| ---- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| 1    | [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) | Simple Factory selection, object delegation and copy rules. Links to all four fundamentals articles.   |
-| 2    | Strategy                                                                 | Reserved. Swap algorithms behind a stable interface. Compare closures and receiver-dependent methods.  |
-| 3    | Facade                                                                   | Reserved. Give cooperating services a small public interface. Compare the boundary with closure state. |
-| 4    | Complete Robot case study                                                | Reserved. Revisit the Robot experiment after the individual patterns.                                  |
+| Part | Topic                                                                    | Scope                                                                                                                                   |
+| ---- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) | Simple Factory selection, object delegation and copy rules. Links to all four fundamentals articles.                                    |
+| 2    | [Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx)     | Compare conditional movement with runtime strategy selection and trace a separate controller coordinating movement, battery and status. |
+| 3    | Complete Robot case study                                                | Reserved for V10. Integrate the creation, behavior and coordination patterns in one example.                                            |
 
 ## Completing the inventory
 

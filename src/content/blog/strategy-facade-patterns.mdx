@@ -1,0 +1,268 @@
+---
+title: Strategy and Facade Patterns in JavaScript — Managing Behavior and Complexity
+description: Switch a robot from walking to sprinting without replacing it, then trace how a controller coordinates movement, battery and status behind one call.
+pubDate: 2026-12-28T15:39:00Z
+category: JavaScript
+series: JavaScript Design Patterns
+tags: [strategy, facade, composition, dependency-injection]
+draft: false
+---
+
+import CodePen from '../../components/CodePen.astro';
+import Prediction from '../../components/Prediction.astro';
+import MovementLab from '../../components/MovementLab';
+import ControllerLab from '../../components/ControllerLab';
+
+## One button, two decisions
+
+A robot is three squares from its destination. You switch from walking to sprinting and press **Step**. How far should it move? And who checks whether it has enough power?
+
+The first question is about choosing a behavior. The second is about coordinating work. We can solve them separately.
+
+In [Factory and Prototype](../factory-prototype-patterns/), the Robot Factory chose which kind of robot to create. That creation decision is a Simple Factory. It doesn't by itself give a running robot interchangeable movement rules or a controller that coordinates subsystems.
+
+<details>
+  <summary>View the original Robot experiment on CodePen</summary>
+  <CodePen
+    url="https://codepen.io/psoms86/pen/gOwOvxB"
+    title="Original Robot experiment by psoms86"
+    tabs="js"
+  />
+</details>
+
+Both experiments below are new implementations inspired by that Pen. They use separate robots so you can see what each pattern changes.
+
+## Strategy: changing how the robot moves
+
+Imagine a one-way track from 0 to 8. Walk advances one square, Sprint advances three and Hold stays put. No move can take the robot past 8.
+
+```js
+function nextPosition(mode, x, target) {
+  if (mode === 'walk') return Math.min(x + 1, target);
+  if (mode === 'sprint') return Math.min(x + 3, target);
+  if (mode === 'hold') return x;
+  throw new RangeError('Unknown mode');
+}
+```
+
+For three short rules, this is easy to read. A `switch` would work too. Trouble starts when each branch needs its own settings, or when the animation preview and the actual move use separate copies of these rules. It's easy to fix a boundary check in one place and miss the other.
+
+### Give the robot a movement function
+
+A **Strategy** is an interchangeable way to perform an operation. Here every strategy takes the current position and the destination and returns the next position.
+
+```js
+const walk = (x, target) => Math.min(x + 1, target);
+const sprint = (x, target) => Math.min(x + 3, target);
+const hold = (x) => x;
+
+class Robot {
+  position = 0;
+
+  constructor(movement) {
+    this.movement = movement;
+  }
+
+  step(target) {
+    this.position = this.movement(this.position, target);
+    return this.position;
+  }
+}
+
+const robot = new Robot(walk);
+console.log(robot.step(8)); // 1
+robot.movement = sprint;
+console.log(robot.step(8)); // 4
+```
+
+The robot owns its position and delegates the calculation to a function. That's **composition**. Passing in the function from outside is **dependency injection**. The assignment changes what the next step does while keeping the same robot at position 1.
+
+### Compare the two implementations
+
+Choose Walk and press **Step**. Switch to Sprint and step again. Then choose Hold. The track follows the Strategy implementation. The output also runs the conditional version from the same starting position on every step.
+
+<MovementLab client:load />
+
+Changing the menu alone doesn't move the robot. **Reset position** keeps the selected movement. **Clear output** only clears the history.
+
+<Prediction
+  question="From position 7, where does Sprint land on this track?"
+  choices={['7', '8', '10']}
+  answer="8"
+  why="The strategy returns the smaller of 7 + 3 and the destination, 8. The robot stores that result."
+/>
+
+### Is a lookup table already Strategy?
+
+```js
+const moves = new Map([
+  ['walk', walk],
+  ['sprint', sprint],
+  ['hold', hold],
+]);
+
+const selected = moves.get('sprint');
+console.log(selected(2, 8)); // 5
+```
+
+The map answers **which function?** The function answers **how far?** A table of labels or numbers is just data. A table of functions can select strategies if those functions fulfill the same contract. An `if` statement could select the same functions. What makes this Strategy is that the robot delegates a step to a replaceable rule without having to know which rule it received.
+
+Our menu has a fixed set of choices. If a key comes from a URL or saved preferences, handle an unknown key before calling the result. Selection still needs a policy even when the robot contains no branches.
+
+### Function or class?
+
+A function is enough for a calculation. If movement depends on a setting, a [closure](../javascript-closures-module-pattern/) can retain it. A [class](../javascript-classes/) can keep that setting on an object instead.
+
+```js
+const stride = (size) => (x, target) => Math.min(x + size, target);
+
+class Stride {
+  constructor(size) {
+    this.size = size;
+  }
+
+  move(x, target) {
+    return Math.min(x + this.size, target);
+  }
+}
+
+const slow = stride(1);
+const fast = new Stride(3);
+console.log(slow(2, 8), fast.move(2, 8)); // 3 5
+```
+
+Our robot expects a callable, so pass `(x, target) => fast.move(x, target)` or `fast.move.bind(fast)`. Assigning `fast.move` directly would make the robot the [receiver of the call](../javascript-this-invocation/), and the robot has no `size` property.
+
+<Prediction
+  question="What does new Robot(fast.move).step(8) return with the definitions above?"
+  choices={['3', 'NaN', 'TypeError']}
+  answer="NaN"
+  why="The method runs with the robot as this. Adding its missing size to zero produces NaN, which Math.min propagates."
+/>
+
+A class can help when several related operations share state. For one calculation, a function usually has less setup. Keep a simple conditional when the cases are stable and the extra indirection would make the rule harder to find.
+
+### Where Strategy helps on the frontend
+
+| UI decision      | Interchangeable behavior                  | Contract to keep stable                             |
+| ---------------- | ----------------------------------------- | --------------------------------------------------- |
+| Sort a catalog   | Compare by price or title                 | Return a negative number, zero or a positive number |
+| Validate a field | Check a postcode for the selected country | Return an error message or no error                 |
+| Filter a list    | Show available items or saved items       | Return a boolean for each item                      |
+| Preview a price  | Apply a member rate or a seasonal rate    | Return a price in the same currency and minor units |
+
+The contract matters more than the syntax. If one pricing function returns a discount and the other returns the final price, swapping them can produce a plausible but incorrect total.
+
+## Facade: who coordinates a step?
+
+Now give a different robot one fixed movement rule. Each step advances one square and costs one battery unit. The UI needs to display the outcome even when the battery is empty.
+
+Without a controller, the button handler might contain the whole procedure.
+
+```js
+function onStepClick() {
+  if (!battery.hasPower()) {
+    return status.report('Recharge needed');
+  }
+  movement.advance();
+  battery.consume();
+  return status.report('Moved');
+}
+```
+
+A keyboard shortcut and an autoplay loop need the same checks in the same order. If one caller forgets to consume power, the robot gets free moves.
+
+### Put the sequence behind one operation
+
+A **Facade** gives callers a simpler way to use several cooperating parts. The controller below takes the three subsystems once. Every caller can then request a step without knowing their order.
+
+```js
+function createController(movement, battery, status) {
+  return {
+    step() {
+      if (!battery.hasPower()) {
+        return status.report('Recharge needed');
+      }
+      movement.advance();
+      battery.consume();
+      return status.report('Moved');
+    },
+  };
+}
+```
+
+Here's a minimal set of subsystems you can run with that controller. The battery starts with two units.
+
+```js
+let position = 0;
+let charge = 2;
+
+const movement = {
+  advance() {
+    position += 1;
+  },
+};
+const battery = {
+  hasPower: () => charge > 0,
+  consume() {
+    charge -= 1;
+  },
+};
+const status = {
+  report: (message) => ({ message, position, charge }),
+};
+
+const controller = createController(movement, battery, status);
+console.log(controller.step());
+// { message: 'Moved', position: 1, charge: 1 }
+```
+
+The handler can now render the returned snapshot. If all your callers live in one small module, a single shared function can be the entire facade.
+
+### Follow the calls
+
+Press **Run controller.step()** three times. The playground traces the public call and each subsystem operation so you can inspect the sequence. A caller only needs `step()` and the returned snapshot. It never has to read the trace or access the subsystems. On the third request, compare the sequence with the first two.
+
+<ControllerLab client:load />
+
+<Prediction
+  question="Which subsystem calls run when charge is already zero?"
+  choices={[
+    'Only battery.hasPower()',
+    'battery.hasPower() and status.report()',
+    'All four calls',
+  ]}
+  answer="battery.hasPower() and status.report()"
+  why="The early return skips movement and consumption. The caller still gets a status snapshot with position 2 and charge 0 after the two successful steps."
+/>
+
+The UI can treat a blocked move as a normal outcome. The controller assumes the operations are synchronous and succeed. If movement could fail halfway through, a single method call wouldn't make the work atomic. Decide how to handle partial failure before hiding a network operation behind this interface.
+
+### Facade, Adapter, Proxy or encapsulation?
+
+| Concept       | Main purpose                                                      | Robot example                                                                 |
+| ------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Facade        | Simplify a subsystem for its callers                              | One step checks power, moves, consumes charge and reports status.             |
+| Adapter       | Translate an incompatible interface into the one a caller expects | Expose `hasPower()` for a sensor that only provides `readVoltage()`.          |
+| Proxy         | Stand in for an object and control access through its interface   | Expose the same `step()` operation but check permission before forwarding it. |
+| Encapsulation | Control access to state and implementation details                | Keep charge private and allow changes through battery operations.             |
+
+A facade can use encapsulation without making the underlying services inaccessible. Its value is the useful operation it gives callers. A proxy could even sit in front of that facade.
+
+### Keep the boundary small
+
+- **Checkout.** A checkout operation can collect the cart, request a server quote and report the next payment step. The server still validates prices and payment state.
+- **API services.** A dashboard loader can combine profile and activity requests into one view model. Define what the UI receives if only one request succeeds.
+- **Application initialization.** A startup function can load configuration, restore a session and start routing in order. Keep optional analytics failures from blocking the entire app.
+
+A facade reduces duplicated coordination and gives you one place to test the sequence. It can also hide expensive work or grow into an object that knows every feature. Split it when unrelated workflows change for different reasons. If a wrapper only forwards one already clear call, you may not need it.
+
+## Takeaways
+
+Ask what keeps changing. If the same operation needs different rules, try passing a function. If several callers have to remember the same sequence, give that sequence a public name. A robot can change its stride without losing its position, and a button can request a step without managing a battery.
+
+## References
+
+- [Original Robot Pen](https://codepen.io/psoms86/pen/gOwOvxB)
+- Refactoring.Guru on [Strategy](https://refactoring.guru/design-patterns/strategy) and [Facade](https://refactoring.guru/design-patterns/facade)
+- Related structural patterns, [Adapter](https://refactoring.guru/design-patterns/adapter) and [Proxy](https://refactoring.guru/design-patterns/proxy)
