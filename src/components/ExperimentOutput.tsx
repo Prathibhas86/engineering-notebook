@@ -31,6 +31,7 @@ export function ExperimentOutput({
         </button>
       </div>
       <div
+        ref={panel}
         className="experiment-log"
         role="log"
         aria-label="Experiment results"

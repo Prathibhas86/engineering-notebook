@@ -5,6 +5,16 @@ import Diagram from '../components/Diagram.astro';
 import { categories, slug } from '../categories';
 import { published, url } from '../posts';
 const posts = await published();
+const titles: Record<string, string> = {
+  'javascript-closures-module-pattern': 'Closures',
+  'javascript-this-invocation': 'Understanding this',
+  'javascript-prototypes': 'Prototypes',
+  'javascript-classes': 'Classes',
+  'factory-prototype-patterns': 'Factory and Prototype',
+  'strategy-facade-patterns': 'Strategy and Facade',
+  'robot-simulator': 'Robot Simulator',
+};
+const series = ['JavaScript Under the Hood', 'JavaScript Design Patterns'];
 ---
 
 <Layout>
@@ -19,6 +29,29 @@ const posts = await published();
         My notes on software engineering and agentic AI, from JavaScript and
         React to frontend architecture and system design.
       </p>
+      <nav class="reading" aria-label="JavaScript series">
+        {series.map((name) => {
+          const parts = posts
+            .filter((post) => post.data.series === name)
+            .reverse();
+          return (
+            parts.length > 0 && (
+              <div>
+                <strong>{name}</strong>
+                <ol>
+                  {parts.map(({ id, data }) => (
+                    <li>
+                      <a href={url('blog/' + id + '/')}>
+                        {titles[id] ?? data.title}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )
+          );
+        })}
+      </nav>
     </div>
     <Diagram />
   </section>
@@ -120,3 +153,27 @@ const posts = await published();
     </h2>
   </aside>
 </Layout>
+
+<style>
+  .reading {
+    margin-top: 22px;
+    display: grid;
+    gap: 14px;
+    font-size: 15px;
+  }
+  .reading ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    list-style: none;
+    padding: 0;
+    margin: 3px 0 0;
+  }
+  .reading a {
+    display: inline-block;
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    padding: 3px 0;
+  }
+</style>

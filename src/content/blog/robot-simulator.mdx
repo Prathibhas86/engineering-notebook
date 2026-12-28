@@ -1,0 +1,253 @@
+---
+title: From JavaScript Fundamentals to Software Architecture — Building a Robot Simulator
+description: Build a fleet, clone a configuration and trace every move. See how a Simple Factory, Prototype, Strategy and Facade work together behind a React grid.
+pubDate: 2026-12-28T17:16:00Z
+category: JavaScript
+series: JavaScript Design Patterns
+tags: [architecture, design-patterns, typescript, react]
+draft: false
+---
+
+import RobotSimulator from '../../components/RobotSimulator';
+import RobotFlow from '../../components/RobotFlow.astro';
+import CodePen from '../../components/CodePen.astro';
+
+## What should a clone remember?
+
+Your robot has one unit of battery left. You switch it to Dash and click **Clone**. Should the new robot arrive nearly empty? Should it occupy the same square? If you change its movement, should the original change too?
+
+Those questions are a useful way to finish this series. We need to decide what a robot owns, what it shares and which decisions belong outside the UI. [Jump to the simulator](#try-the-simulator) to try it first.
+
+## From the original Pen to a fleet
+
+The [original Robot experiment](https://codepen.io/psoms86/pen/gOwOvxB) gave us a starting point for discussing robot types and the Simple Factory. The simulator below is a new implementation. The board, battery budgets, movement rules and execution history are choices for this article.
+
+<details>
+  <summary>View the original Robot experiment</summary>
+  <CodePen
+    url="https://codepen.io/psoms86/pen/gOwOvxB"
+    title="Original Robot experiment by psoms86"
+    tabs="js"
+  />
+</details>
+
+A small experiment can put construction and movement in one handler. A fleet introduces three ways that approach can break down.
+
+- If every control updates coordinates directly, a keyboard shortcut can bypass a boundary check that the mouse handler performs.
+- If cloning copies references, changing the clone's movement can silently change its source.
+- If movement is fixed by the robot's class, a temporary burst of speed can require replacing a perfectly good robot.
+
+We'll use the same scenario to test each design decision.
+
+## Try the simulator
+
+Start with R1 at (3, 3). Move right once, switch to Dash and clone R1. The clone becomes active at a free starting cell. Switch it to Walk, then select R1 again. R1 should still be at (4, 3), with five units left and Dash selected.
+
+<RobotSimulator client:load />
+
+Use the direction buttons or focus one and press the arrow keys or W, A, S, D. The fleet buttons show each robot's coordinates and charge. The grid starts at (0, 0) in the top left.
+
+Each traversed square costs one unit. Dash tries two squares but stops at the first obstacle or edge. A blocked first square costs nothing. With one unit left, Dash moves at most one square.
+
+**Reset** returns only the selected robot to the first available starting cell with full power and its current strategy. **Restart simulator** replaces the fleet with the original R1. **Clear output** leaves every robot untouched. The fleet holds up to six robots.
+
+## Draw the boundary before choosing patterns
+
+The React component sends a command and displays the returned snapshot. It doesn't calculate a destination, check a battery or decide which properties a clone should inherit.
+
+<RobotFlow
+  title="Component relationships"
+  steps={[
+    ['React view', 'Inputs and grid'],
+    ['Simulator', 'Commands and fleet selection'],
+    ['Robot model', 'Configuration, position and battery'],
+    ['Snapshot', 'Values and history for the view'],
+  ]}
+/>
+
+The snippets below show the parts of the TypeScript implementation that matter for each decision. The model can run without a browser.
+
+```ts
+const model = new Simulator();
+const view = model.dispatch({ action: 'move', direction: 'Right' });
+console.log(view.active.x, view.active.charge); // 4 5
+```
+
+Both input paths send the same command. A wrapper like `() => model.dispatch(command)` also preserves the [method receiver](../javascript-this-invocation/) when React invokes the callback.
+
+## 1. Give each robot its own state
+
+A robot owns a position, a configuration and a battery. Only the battery changes its charge. A caller can read the number but can't assign to the private field.
+
+```ts
+class Battery {
+  #charge: number;
+
+  constructor(capacity: number) {
+    this.#charge = capacity;
+  }
+
+  get charge() {
+    return this.#charge;
+  }
+
+  spend(cells: number) {
+    if (cells < 0 || cells > this.#charge) {
+      throw new RangeError('Invalid battery cost');
+    }
+    this.#charge -= cells;
+  }
+}
+```
+
+The simulator keeps its robot collection private and returns plain values to React. Even if a consumer edits a snapshot, it can't drain a real battery. A [closure over a local variable](../javascript-closures-module-pattern/) could enforce the same rule. I chose [private class fields](../javascript-classes/) because each robot has a separate battery with the same operations.
+
+For a read-only battery icon, a number passed as a prop would be enough. The boundary earns its place once more than one operation can spend power.
+
+## 2. Create a robot from a preset
+
+The type picker sends a name. A **Simple Factory** translates that name into a fresh configuration. The variants differ only in their starting values, so three subclasses would add little here.
+
+```ts
+const presets = {
+  Normal: { capacity: 6, mode: 'Walk' },
+  Aggressive: { capacity: 8, mode: 'Dash' },
+  Defensive: { capacity: 10, mode: 'Walk' },
+} as const;
+
+function createConfig(kind: Kind) {
+  const { capacity, mode } = presets[kind];
+  return new Configuration(kind, capacity, mode);
+}
+```
+
+<RobotFlow
+  title="Object creation"
+  steps={[
+    ['Request', 'Create Aggressive'],
+    ['Simple Factory', '8 units and Dash'],
+    ['Fleet', 'Assign an ID and free cell'],
+    ['Robot', 'New battery and position'],
+  ]}
+/>
+
+Creating a second Aggressive robot reads the preset again. It has no reason to inspect what you did to the first one. If you only ever need a single default configuration, a direct constructor call is clearer.
+
+## 3. Clone the configuration, not the running robot
+
+Suppose you changed that Aggressive robot to Walk. **Create** still gives you Dash. **Clone** gives you Walk. That difference is why the [Factory and Prototype patterns](../factory-prototype-patterns/) both appear here.
+
+```ts
+// Inside Configuration
+clone() {
+  return new Configuration(this.kind, this.capacity, this.mode);
+}
+```
+
+| Value             | Create                 | Clone                   |
+| ----------------- | ---------------------- | ----------------------- |
+| Kind and capacity | Preset                 | Source configuration    |
+| Movement          | Preset default         | Source's current choice |
+| Battery           | Full                   | Full                    |
+| ID and position   | Fresh ID and free cell | Fresh ID and free cell  |
+
+The **Prototype** is the configured example being copied. All three settings are primitive values. If you add a nested route array later, decide explicitly whether to copy its points. As the [prototype lookup experiment](../javascript-prototypes/) showed, a new object can still share mutable data.
+
+With a flat record and no copying rules, a spread expression could replace the method. Here the method gives the copying policy a name and keeps it next to the configuration.
+
+## 4. Change movement without replacing the robot
+
+Walk and Dash are small functions. Each proposes a distance, and the grid determines how much of that distance is possible.
+
+```ts
+const strategies = {
+  Walk: () => 1,
+  Dash: (charge: number) => Math.min(2, charge),
+};
+```
+
+<RobotFlow
+  title="Switching strategy on R1"
+  steps={[
+    ['Before', 'Walk at (4, 3) with 5 units'],
+    ['Select Dash', 'Change only the mode'],
+    ['Move right', 'Dash requests 2 squares'],
+    ['After', 'R1 at (6, 3) with 3 units'],
+  ]}
+/>
+
+The menu chooses a key. The **Strategy** is the function called through that key. The simulator checks for an empty battery before asking either strategy for a distance. If movement only differed by a fixed speed, a numeric setting might be enough.
+
+## 5. Make one move a single public operation
+
+The **Facade** is the simulator's command interface. A caller requests a move without needing to know the order of the internal checks. The [Strategy and Facade examples](../strategy-facade-patterns/) used separate robots. Here the same move uses both patterns.
+
+<RobotFlow
+  title="Facade coordination"
+  steps={[
+    ['Battery', 'Is any charge left?'],
+    ['Strategy', 'Propose a distance'],
+    ['Grid', 'Check each square in order'],
+    ['Battery and status', 'Spend actual cost and report'],
+  ]}
+/>
+
+A tempting shortcut is to check only the destination. That would let a dash jump through another robot. The simulator walks the proposed path one square at a time.
+
+```ts
+// Inside the movement operation, after the power check
+const distance = strategies[config.mode](battery.charge);
+const [dx, dy] = directions[direction];
+let moved = 0;
+
+for (let i = 0; i < distance; i++) {
+  const next = { x: robot.position.x + dx, y: robot.position.y + dy };
+  if (!inside(next) || this.#occupied(next)) break;
+  robot.position = next;
+  moved++;
+}
+
+if (moved) battery.spend(moved);
+```
+
+### Follow a partial dash
+
+Restart, switch R1 to Dash and move up twice. The first move reaches (3, 1). Only one square remains before the edge.
+
+<RobotFlow
+  title="Second move, traced from the button to the result"
+  steps={[
+    ['Input', 'Up from (3, 1) with 4 units'],
+    ['Dash', 'Request 2 squares'],
+    ['Grid', 'Accept (3, 0), reject (3, −1)'],
+    ['Result', 'Edge at (3, 0) with 3 units'],
+  ]}
+/>
+
+Press Up again. The position and charge stay the same. Now move Down twice. The battery runs out at (3, 3). The next attempt stops at the power check. Compare those paths in the execution history. The trace is a teaching aid, and the UI can render the result without parsing it.
+
+## What this architecture buys us
+
+| Simulator decision                   | Frontend parallel                                                          | When to simplify                                     |
+| ------------------------------------ | -------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Keep the model outside React         | A canvas editor handles toolbar and shortcut commands identically.         | Local state is enough for a single toggle.           |
+| Separate creation from duplication   | A chart editor offers both a new chart and a duplicate of an edited chart. | Use one factory if users always start from defaults. |
+| Inject or select behavior            | A list changes sort order without losing its selection.                    | Use a conditional for two stable, obvious cases.     |
+| Coordinate a command behind a facade | A checkout screen submits one request and displays the outcome.            | A pass-through wrapper around one call adds little.  |
+
+The cost is more places to follow a click. The six-robot limit makes a simple occupancy scan reasonable. A much larger fleet might justify a spatial index. Likewise, this simulation runs synchronously in one browser. A shared multiplayer board would need a way to resolve competing moves. A facade alone can't provide that guarantee.
+
+## JavaScript design-pattern reference
+
+| Pattern          | Question to ask                                              | Example                                          |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| Simple Factory   | Which starting configuration should this request receive?    | `createConfig(kind)` selects a preset.           |
+| Factory Method   | Should subclasses choose a product for a shared workflow?    | An editor subclass overrides document creation.  |
+| Abstract Factory | Must several products come from a compatible family?         | One UI kit creates matching controls.            |
+| Prototype        | Which settings should a duplicate carry over?                | `config.clone()` copies the chosen movement.     |
+| Strategy         | Which rule should run for this operation?                    | Walk or Dash proposes a distance.                |
+| Facade           | Which steps should a caller be able to request together?     | One move coordinates power, movement and status. |
+| Adapter          | Does an existing interface need translation?                 | Convert a sensor reading into a power check.     |
+| Proxy            | Does access need to be controlled behind the same interface? | Check permissions before forwarding a command.   |
+
+The simulator uses four of these patterns. The others are useful comparisons, not missing features. Start with the behavior you want to preserve. In this case you can change a robot's movement, duplicate its settings and drive the copy until it stops, all without moving the original.

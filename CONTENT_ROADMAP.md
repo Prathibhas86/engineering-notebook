@@ -1,6 +1,8 @@
 # CodePen inventory and article roadmap
 
-**Partial inventory · 28 December 2026**
+**Article roadmap complete · 28 December 2026**
+
+All seven articles are complete. The public CodePen inventory remains partial because some source pages could not be read.
 
 Ten distinct Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
 
@@ -44,7 +46,7 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 ### Class fundamentals
 
-[Part four](src/content/blog/javascript-classes.mdx) revisits [Vehicle binding](https://codepen.io/psoms86/pen/VwKYBRO) from part two and [constructor inheritance](https://codepen.io/psoms86/pen/zYKqYjq) from part three. The ninth distinct Pen, [Robot](https://codepen.io/psoms86/pen/gOwOvxB), introduces private fields and inheritance. Reserve its design patterns for the design series. All three Pen pages returned HTTP 403. The local comparisons use independent examples.
+[Part four](src/content/blog/javascript-classes.mdx) revisits [Vehicle binding](https://codepen.io/psoms86/pen/VwKYBRO) from part two and [constructor inheritance](https://codepen.io/psoms86/pen/zYKqYjq) from part three. The ninth distinct Pen, [Robot](https://codepen.io/psoms86/pen/gOwOvxB), introduces private fields and inheritance. The design series develops the pattern examples separately. All three Pen pages returned HTTP 403. The local comparisons use independent examples.
 
 ### Object creation patterns
 
@@ -53,6 +55,10 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 ### Behavior and coordination
 
 [Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx) revisits the original [Robot Pen](https://codepen.io/psoms86/pen/gOwOvxB) as inspiration. The existing creation example illustrates Simple Factory. The interchangeable movement functions and controller trace are new local experiments. The Pen source remains unverified. Count it once in the inventory.
+
+### Integrated Robot case study
+
+[Robot simulator](src/content/blog/robot-simulator.mdx) concludes the design series. The original Robot Pen remains the starting reference. The local TypeScript model and React interface introduce independent robots, cloned configurations, a grid, battery budgets and a command trace. The case study links all six earlier articles and reuses the existing Pen ID.
 
 ## Requested JavaScript topics
 
@@ -72,15 +78,15 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 - The existing **Understanding JavaScript Closures Through the Module Pattern** article already covers shared state, independent counters, detached methods, `new c()` versus `c()` and private class fields. Link back to it when discussing factories.
 - When more sources are available, compare the call site, receiver, state location and observable result. Group variants that differ only in naming or logging. Preserve a variant when changing the invocation changes the result.
 
-## Two connected series
+## Two completed series
 
-**JavaScript Under the Hood** explains runtime behavior. **JavaScript Design Patterns** applies that behavior to design decisions. Each patterns article should link to the mechanism it relies on, and each runtime article should point to a worked application when available.
+**JavaScript Under the Hood** explains runtime behavior. **JavaScript Design Patterns** applies that behavior to design decisions. The Robot Simulator ties the two series together and links to all six earlier articles. Both reading lists appear on the homepage.
 
 ### JavaScript Under the Hood
 
 | Part | Scope                                                                                                                             | Status and connections                                                                                   |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Implemented. Leads to part 2 and the factory examples.                                                   |
+| 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Published. Leads to part 2 and the factory examples.                                                     |
 | 2    | [Understanding this in JavaScript — From Function Invocation to Arrow Functions](src/content/blog/javascript-this-invocation.mdx) | Published. Consolidates invocation, explicit binding, arrows, timers and handlers. Links back to part 1. |
 | 3    | [Prototypal inheritance](src/content/blog/javascript-prototypes.mdx)                                                              | Published. Interactive lookup and shadowing. Related to the design series article on copy rules.         |
 | 4    | [Classes and instances](src/content/blog/javascript-classes.mdx)                                                                  | Constructor and class comparison, binding, private state and inheritance.                                |
@@ -91,7 +97,7 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 | ---- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) | Simple Factory selection, object delegation and copy rules. Links to all four fundamentals articles.                                    |
 | 2    | [Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx)     | Compare conditional movement with runtime strategy selection and trace a separate controller coordinating movement, battery and status. |
-| 3    | Complete Robot case study                                                | Reserved for V10. Integrate the creation, behavior and coordination patterns in one example.                                            |
+| 3    | [Robot simulator](src/content/blog/robot-simulator.mdx)                  | Series finale. Simple Factory, Prototype, Strategy and Facade in one interactive case study.                                            |
 
 ## Completing the inventory
 

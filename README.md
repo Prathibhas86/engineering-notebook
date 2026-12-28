@@ -1,6 +1,11 @@
 # The Engineering Notebook
 
-The Engineering Notebook is a static Astro publication with Markdown, MDX and React support. The first article explores JavaScript closures with two interactive counters.
+The Engineering Notebook is a static Astro publication with Markdown, MDX and React support. The [completed roadmap](CONTENT_ROADMAP.md#two-completed-series) covers seven articles in two connected series.
+
+- **JavaScript Under the Hood** covers [closures](src/content/blog/javascript-closures-module-pattern.mdx), [this](src/content/blog/javascript-this-invocation.mdx), [prototypes](src/content/blog/javascript-prototypes.mdx) and [classes](src/content/blog/javascript-classes.mdx).
+- **JavaScript Design Patterns** covers [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx), [Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx) and the [Robot Simulator](src/content/blog/robot-simulator.mdx).
+
+The simulator runs entirely in the browser. The [TypeScript model](src/lib/simulator.ts) handles commands, charge, movement and independent configurations. The [React view](src/components/RobotSimulator.tsx) renders snapshots and maps buttons and keyboard input to commands. Run the [model tests](tests/simulator.test.mjs) with Node.js 24, without React or a browser.
 
 ## Local development
 
@@ -11,25 +16,26 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Astro (usually http://localhost:4321/engineering-notebook/). Open the latest article and try both counters.
+Open the URL printed by Astro (usually http://localhost:4321/engineering-notebook/). Select Robot Simulator from the Design Patterns reading list. Focus a direction button to use arrow keys or WASD.
 
 Stop the background server with `npm run dev -- stop`.
 
-| Command                | Purpose                         |
-| ---------------------- | ------------------------------- |
-| `npm run check`        | Check Astro and TypeScript      |
-| `npm run lint`         | Run ESLint                      |
-| `npm run format:check` | Check formatting                |
-| `npm run format`       | Apply Prettier                  |
-| `npm run build`        | Generate static HTML in `dist/` |
-| `npm run preview`      | Serve the last build locally    |
+| Command                                | Purpose                                   |
+| -------------------------------------- | ----------------------------------------- |
+| `node --test tests/simulator.test.mjs` | Test simulator behavior without a browser |
+| `npm run check`                        | Check Astro and TypeScript                |
+| `npm run lint`                         | Run ESLint                                |
+| `npm run format:check`                 | Check formatting                          |
+| `npm run format`                       | Apply Prettier                            |
+| `npm run build`                        | Generate static HTML in `dist/`           |
+| `npm run preview`                      | Serve the last build locally              |
 
 ## Project structure
 
 - `astro.config.mjs` configures static output, MDX, React and URL settings.
 - `src/content.config.ts` defines the blog collection using categories from `src/categories.ts`.
 - `src/content/blog/` holds Markdown and MDX files. Copy [the article template](templates/article.mdx) here under a descriptive filename. Replace the date, update the category and set or remove the optional series. Set `draft: true` to exclude a post from the index and generated routes. Drafts default to false. Optional `codepenUrl` accepts the same public Pen URL format as the embed.
-- `src/pages/index.astro` shows the three latest published entries.
+- `src/pages/index.astro` links both series in reading order and shows the three latest published entries.
 - `src/pages/articles/[...category].astro` builds the index and five category archives. `src/posts.ts` handles publication filtering, sorting and URL helpers.
 - `src/components/` contains the shared layout, article list and homepage illustration. `src/styles/site.css` defines both themes.
 - `src/pages/about.astro` contains the author introduction.
@@ -56,6 +62,7 @@ See [Astro’s GitHub Pages guide](https://docs.astro.build/en/guides/deploy/git
 4. When approved, commit the article with `draft: false` and follow the deployment steps above.
 
 ```sh
+node --test tests/simulator.test.mjs
 npm run check
 npm run lint
 npm run format:check
@@ -69,7 +76,7 @@ Use level two and three headings for the automatic contents list and fenced bloc
 
 ## Dependency audit and limitations
 
-The npm audit on 2026-12-28 reported seven affected packages (five moderate, two high). The affected packages include `@astrojs/mdx` and `@astrojs/react`. Both integrations depend on Astro 7.5.3, which brings in SVGO 4.1.0. SVGO uses css-what 7.0.0 directly and through css-select 6.0.0, which also uses domutils 3.2.2.
+The npm audit on 2026-12-28 reported seven affected packages (five moderate, two high). The high findings affect `domutils` and its dependent `css-select`. The moderate findings affect `css-what`, `svgo`, `astro`, `@astrojs/mdx` and `@astrojs/react`. These counts include transitive impact. Both integrations depend on Astro 7.5.3, which brings in SVGO 4.1.0. SVGO uses css-what 7.0.0 directly and through css-select 6.0.0, which also uses domutils 3.2.2.
 
 - [css-what](https://github.com/advisories/GHSA-4x64-245j-54h4) has selector serialization and nesting issues. Untrusted selectors may alter generated CSS or exhaust the parser stack.
 - [domutils](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) has tree traversal issues. Pathological documents can consume excessive CPU or exhaust the stack. Feed processing is unused here.
@@ -106,6 +113,6 @@ Canonical and social URLs use the production address even during local preview. 
 
 ## Visible experiment results
 
-Use `useExperimentOutput()` and `ExperimentOutput` from `src/components/ExperimentOutput.tsx` for interactive JavaScript examples, including future inheritance experiments. Call `log(label, value)` in the event handler after each operation. It logs the original value to the console and displays its string representation as text in the live HTML log. For objects, choose a meaningful property or a readable snapshot. Pass `entries` and `clear` to the panel. Keep clearing output separate from resetting the experiment.
+Use `useExperimentOutput()` and `ExperimentOutput` from `src/components/ExperimentOutput.tsx` for interactive JavaScript examples. Call `log(label, value)` in the event handler after each operation. It logs the original value to the console and displays its string representation as text in the live HTML log. For objects, choose a meaningful property or a readable snapshot. Pass `entries` and `clear` to the panel. Keep clearing output separate from resetting the experiment.
 
 See `CounterPlayground.tsx` for a running history and `ReceiverPlayground.tsx` for a fresh comparison on each run. Mount the React component with `client:load` in MDX. Keep the original Pen linked alongside the local version.
