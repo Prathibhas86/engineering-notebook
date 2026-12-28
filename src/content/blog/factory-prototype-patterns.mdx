@@ -1,0 +1,290 @@
+---
+title: Factory and Prototype Patterns in JavaScript — Better Object Creation
+description: Choose a robot by type, then copy an Animal without accidentally sharing its tags. See when a factory or a prototype makes object creation easier.
+pubDate: 2026-12-28T15:30:00Z
+category: JavaScript
+series: JavaScript Design Patterns
+tags: [factory, prototype, object-creation, cloning]
+draft: false
+---
+
+import RobotFactory from '../../components/RobotFactory';
+import AnimalCopies from '../../components/AnimalCopies';
+import CodePen from '../../components/CodePen.astro';
+import Prediction from '../../components/Prediction.astro';
+
+## Two questions about creating objects
+
+A player picks **Defensive** from a menu. Should the click handler know which robot class to instantiate?
+
+Now imagine a user presses **Duplicate** on a carefully configured dashboard widget. Should editing the copy also change the original?
+
+The first question is about **who chooses what to create**. The second is about **which parts of an existing object to copy**. These are different reasons to change how you create objects.
+
+## Factory: who chooses the robot?
+
+The [classes article](../javascript-classes/) used the Robot example to explore state and inheritance. The original Robot Factory is a **Simple Factory**. The caller requests a type, and one creation routine chooses the robot. The robot classes can inherit from each other without making this Factory Method. For that pattern, a subclass of the **creator** would override the creation step.
+
+<details>
+  <summary>View the original Robot Factory experiment</summary>
+  <CodePen
+    url="https://codepen.io/psoms86/pen/gOwOvxB"
+    title="Robot Factory · original experiment"
+    tabs="js"
+  />
+</details>
+
+The following examples are new, simplified implementations. Each robot can identify itself. That's all we need to test creation.
+
+```js
+class NormalRobot {
+  role = 'NormalRobot';
+  constructor(name) {
+    this.name = name;
+  }
+  report() {
+    return this.name + ' · ' + this.role;
+  }
+}
+
+class AggressiveRobot extends NormalRobot {
+  role = 'AggressiveRobot';
+}
+
+class DefensiveRobot extends NormalRobot {
+  role = 'DefensiveRobot';
+}
+```
+
+### Move the choice out of the caller
+
+Suppose both a menu and a saved-game loader create robots. If both choose a class independently, adding a type means finding every copy of that decision. Here are two versions of the menu preview.
+
+<div class="creation-pair">
+<div>
+<strong>Without a factory</strong>
+
+```js
+function preview(type, name) {
+  let robot;
+  switch (type) {
+    case 'normal':
+      robot = new NormalRobot(name);
+      break;
+    case 'aggressive':
+      robot = new AggressiveRobot(name);
+      break;
+    case 'defensive':
+      robot = new DefensiveRobot(name);
+      break;
+    default:
+      throw new RangeError(type);
+  }
+  return robot.report();
+}
+```
+
+</div>
+<div>
+<strong>With a factory</strong>
+
+```js
+function preview(type, name) {
+  const robot = createRobot(type, name);
+  return robot.report();
+}
+```
+
+</div>
+</div>
+
+The shorter version needs a place to make the decision. Here's a **Simple Factory** shared by both callers.
+
+```js
+const types = new Map([
+  ['normal', NormalRobot],
+  ['aggressive', AggressiveRobot],
+  ['defensive', DefensiveRobot],
+]);
+
+function createRobot(type, name) {
+  const Model = types.get(type);
+  if (!Model) throw new RangeError('Unknown robot type');
+  return new Model(name);
+}
+
+const robot = createRobot('defensive', 'R1');
+console.log(robot.report()); // R1 · DefensiveRobot
+```
+
+The registry still depends on the concrete classes. The callers only need a valid type and the operations available on the result. Adding a robot means registering its constructor and updating any menu that offers it. If a new constructor needs different arguments, register a small creation function for each type instead.
+
+<Prediction
+  question="What does createRobot('scout', 'R2') do?"
+  choices={[
+    'Creates a NormalRobot',
+    'Returns undefined',
+    'Throws a RangeError',
+  ]}
+  answer="Throws a RangeError"
+  why="The registry has no scout entry. The factory rejects the request before trying to construct anything."
+/>
+
+### Try the factory
+
+Create two robots of the same type, then switch types. The playground assigns a fresh name on every request. Compare the requested type with the class label in each report.
+
+<RobotFactory client:load />
+
+### Which kind of factory?
+
+| Approach         | Who makes the choice?                                                                                            | Example                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Simple Factory   | A function selects a product using an argument or configuration.                                                 | A registry maps a type to a robot constructor.                                                        |
+| Factory Method   | A base creator calls a creation method. Subclasses can override that method to choose the product.               | A base editor opens a document using `this.createDocument()`. A diagram editor overrides that method. |
+| Abstract Factory | The caller uses a common interface to create a family of related products without naming their concrete classes. | Switching UI kits changes buttons, menus and dialogs together.                                        |
+
+A **factory function** is an ordinary function that produces an object. The Factory Method pattern specifically relies on an overridable creation step. You call `createRobot(...)` directly. It can use `new` internally, return a plain object or reuse an existing instance. A constructor normally receives a fresh object through `new`. The two techniques work well together.
+
+### Where factories help on the frontend
+
+An API client factory can capture a base URL and a token reader in a [closure](../javascript-closures-module-pattern/). Each request can read the current token instead of holding onto the token from login. A notification factory can select a browser notification provider when permission is available and an in-page provider otherwise.
+
+A factory gives you one place for validation and setup. It also adds a lookup to trace, and a string key can fail at runtime. If every caller already knows it needs a single class with a straightforward constructor, use that constructor directly.
+
+## Prototype: what should a duplicate keep?
+
+In the Animal experiment, imagine a second animal that starts with the same tags as the first. Giving each animal a different name is easy. The interesting test is whether adding a tag to one changes the other.
+
+<details>
+  <summary>View the original Animal prototype experiment</summary>
+  <CodePen
+    url="https://codepen.io/psoms86/pen/XWjJMLr"
+    title="Animal prototype · original experiment"
+    tabs="js"
+  />
+</details>
+
+JavaScript's [prototypal inheritance](../javascript-prototypes/) lets an object delegate property lookup. The **Prototype design pattern** lets a caller create a new object by asking an existing example to copy itself. The example can decide how to reproduce its state. A JavaScript prototype link alone doesn't do that copying.
+
+### Rebuilding versus cloning
+
+Without a clone operation, each caller needs to know how to reconstruct an animal. That might be fine for two fields. If you later add dietary restrictions, every caller needs to learn how to copy those too.
+
+<div class="creation-pair">
+<div>
+<strong>Caller rebuilds the animal</strong>
+
+```js
+const copy = new Animal('Milo', [...pip.tags]);
+```
+
+</div>
+<div>
+<strong>Animal owns the copy rules</strong>
+
+```js
+const copy = pip.clone('Milo');
+```
+
+</div>
+</div>
+
+**Corrected local example.** The mistake to avoid is treating a new object as proof of independent state. This version copies the array of strings inside the clone operation.
+
+```js
+class Animal {
+  constructor(name, tags) {
+    this.name = name;
+    this.tags = tags;
+  }
+
+  clone(name) {
+    return new Animal(name, [...this.tags]);
+  }
+}
+
+const pip = new Animal('Pip', ['tame']);
+const milo = pip.clone('Milo');
+milo.tags.push('playful');
+console.log(pip.tags.join(', ')); // tame
+console.log(milo.tags.join(', ')); // tame, playful
+```
+
+The caller doesn't have to know the constructor signature. The method reads the source animal through [its receiver](../javascript-this-invocation/). This implementation always returns an `Animal`. A subclass with extra state would need its own copy rules.
+
+### Three ways to start from Pip
+
+Run this after the corrected example. Watch which object actually owns each property.
+
+```js
+const delegated = Object.create(pip);
+delegated.name = 'Milo';
+const shallow = { ...pip };
+const independent = pip.clone('Milo');
+
+delegated.tags.push('curious');
+console.log(Object.hasOwn(delegated, 'tags')); // false
+console.log(Object.hasOwn(shallow, 'tags')); // true
+```
+
+<Prediction
+  question="Which objects now see the curious tag?"
+  choices={['Only delegated', 'Pip, delegated and shallow', 'All four']}
+  answer="Pip, delegated and shallow"
+  why="The delegated object finds Pip’s array through lookup. Spread copies the reference into an own property. The clone has a separate array."
+/>
+
+### Customize the copies
+
+Choose a name and a tag. Each run starts with a fresh Pip, creates all three variants and renames them. Only the object built with `Object.create` receives the `push` call. Check which other animals change.
+
+<AnimalCopies client:load />
+
+| Operation            | What happens to the tags?                                   | What happens to the methods?                     |
+| -------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
+| `Object.create(pip)` | Reads the inherited array until you assign an own property. | Looks up methods through Pip.                    |
+| `{ ...pip }`         | Copies the array reference into a new object.               | Omits methods inherited from `Animal.prototype`. |
+| `pip.clone(name)`    | Copies this array of strings.                               | The new animal shares `Animal.prototype`.        |
+
+If you want live defaults, delegation can be exactly right. To give a delegated animal its own tags, assign `delegated.tags = [...pip.tags]` **before** mutating the array. That assignment shadows the inherited property.
+
+## How deep should a copy go?
+
+Spread is shallow. If a tag becomes an object, copying just the array leaves the tag objects shared. For a snapshot of supported data, the browser's `structuredClone` can copy nested objects, arrays, dates, maps and sets. It also handles cycles.
+
+```js
+const source = { tags: [{ label: 'tame' }] };
+source.self = source;
+const snapshot = structuredClone(source);
+snapshot.tags[0].label = 'curious';
+
+console.log(source.tags[0].label); // tame
+console.log(snapshot.self === snapshot); // true
+```
+
+<Prediction
+  question="What is typeof structuredClone(pip).clone?"
+  choices={['function', 'undefined', 'object']}
+  answer="undefined"
+  why="Pip’s own data is cloneable. The custom prototype holding the clone method does not survive structured cloning."
+/>
+
+Passing a transferable object such as an array buffer in the transfer list moves its backing storage and detaches the original buffer. Avoid that option when you need both copies to stay usable.
+
+Functions and DOM nodes in the data can cause a `DataCloneError`. Custom prototype chains, private class fields and property descriptors aren't reproduced. A getter can run during cloning and its returned value can become a plain data property. If identity, behavior or validation matters, spell out what to copy in a method.
+
+### Where Prototype helps on the frontend
+
+A dashboard editor can duplicate a configured chart, preserve the axes and colors, give the copy a new ID and clear the selection. The chart owns those decisions. A form builder can use the same idea to duplicate a field without carrying over validation errors.
+
+The benefit is consistent duplication across callers. The cost is maintaining the copy rules as the model evolves. Avoid cloning live subscriptions or DOM elements as if they were data. If a fresh object with a few defaults is enough, a literal or factory is simpler.
+
+## Takeaways
+
+Use a factory when the choice of implementation or setup keeps leaking into callers. Use Prototype when you already have a configured example and need a deliberate copy. For either design, test the second object. Change it, then check what happened to the first.
+
+## References
+
+- [Factory comparison](https://refactoring.guru/design-patterns/factory-comparison), [Factory Method](https://refactoring.guru/design-patterns/factory-method), [Abstract Factory](https://refactoring.guru/design-patterns/abstract-factory) and [Prototype](https://refactoring.guru/design-patterns/prototype) on Refactoring.Guru
+- MDN on [Object.create](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/create), [structuredClone](https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone) and [the structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm)

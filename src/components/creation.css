@@ -1,0 +1,61 @@
+.creation form,
+.animal-grid,
+.creation-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.creation form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+}
+.creation form,
+.animal-grid,
+.creation-pair {
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+}
+.creation label,
+.animal-grid > div {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.creation :is(input, select) {
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--muted);
+}
+.animal-grid {
+  margin-top: 1rem;
+}
+.animal-grid > div,
+.creation-pair > div {
+  padding: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.animal-grid small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.animal-grid strong,
+.creation-pair strong {
+  color: var(--green);
+}
+.creation-pair pre {
+  font-size: 16px;
+  padding: 12px;
+}
+.creation-pair button {
+  margin-top: 0.5rem;
+}

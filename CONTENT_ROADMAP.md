@@ -2,7 +2,7 @@
 
 **Partial inventory · 28 December 2026**
 
-Nine Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
+Ten distinct Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
 
 ## Coverage and access
 
@@ -46,6 +46,10 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 [Part four](src/content/blog/javascript-classes.mdx) revisits [Vehicle binding](https://codepen.io/psoms86/pen/VwKYBRO) from part two and [constructor inheritance](https://codepen.io/psoms86/pen/zYKqYjq) from part three. The ninth distinct Pen, [Robot](https://codepen.io/psoms86/pen/gOwOvxB), introduces private fields and inheritance. Reserve its design patterns for the design series. All three Pen pages returned HTTP 403. The local comparisons use independent examples.
 
+### Object creation patterns
+
+[Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) reuses [Robot Factory](https://codepen.io/psoms86/pen/gOwOvxB) as a Simple Factory for product selection and introduces the [Animal experiment](https://codepen.io/psoms86/pen/XWjJMLr) for copying. Both pages returned HTTP 403. The examples and shared-state correction are independent implementations, without attributing a specific bug to inaccessible source. Count the Robot Pen once across both series.
+
 ## Requested JavaScript topics
 
 | Topic                   | Evidence from MWjYqeG                                                                                                                                              | Other Pens |
@@ -72,19 +76,19 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 | Part | Scope                                                                                                                             | Status and connections                                                                                   |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Implemented. Leads to part 2 and Factory.                                                                |
+| 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Implemented. Leads to part 2 and the factory examples.                                                   |
 | 2    | [Understanding this in JavaScript — From Function Invocation to Arrow Functions](src/content/blog/javascript-this-invocation.mdx) | Published. Consolidates invocation, explicit binding, arrows, timers and handlers. Links back to part 1. |
-| 3    | [Prototypal inheritance](src/content/blog/javascript-prototypes.mdx)                                                              | Published. Interactive lookup and shadowing. The Prototype pattern stays in the design series.           |
+| 3    | [Prototypal inheritance](src/content/blog/javascript-prototypes.mdx)                                                              | Published. Interactive lookup and shadowing. Related to the design series article on copy rules.         |
 | 4    | [Classes and instances](src/content/blog/javascript-classes.mdx)                                                                  | Constructor and class comparison, binding, private state and inheritance.                                |
 
 ### JavaScript Design Patterns
 
-| Part | Reserved topic | Outline and prerequisite                                                                                                                    |
-| ---- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Factory        | Revisit counter creation, separate creation from use and compare factory return values with constructors. Read Under the Hood 1 and 2.      |
-| 2    | Prototype      | Create objects from a model and test what is copied or shared. Distinguish the design pattern from the prototype chain in Under the Hood 3. |
-| 3    | Strategy       | Swap algorithms behind a stable interface. Compare closures with receiver-dependent methods from Under the Hood 2 and 4.                    |
-| 4    | Facade         | Give several cooperating services a small public interface. Compare this boundary with private closure state in Under the Hood 1.           |
+| Part | Topic                                                                    | Scope                                                                                                  |
+| ---- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 1    | [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) | Simple Factory selection, object delegation and copy rules. Links to all four fundamentals articles.   |
+| 2    | Strategy                                                                 | Reserved. Swap algorithms behind a stable interface. Compare closures and receiver-dependent methods.  |
+| 3    | Facade                                                                   | Reserved. Give cooperating services a small public interface. Compare the boundary with closure state. |
+| 4    | Complete Robot case study                                                | Reserved. Revisit the Robot experiment after the individual patterns.                                  |
 
 ## Completing the inventory
 
