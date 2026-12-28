@@ -2,7 +2,7 @@
 
 **Partial inventory · 28 December 2026**
 
-Five Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
+Eight Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
 
 ## Coverage and access
 
@@ -32,6 +32,16 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 | [VwKYBRO](https://codepen.io/psoms86/pen/VwKYBRO) | Embedded, source pending |
 | [jOqgbbb](https://codepen.io/psoms86/pen/jOqgbbb) | Embedded, source pending |
 
+### Prototype lookup and constructor inheritance
+
+[Part three](src/content/blog/javascript-prototypes.mdx) pairs each of the three Pens’ JavaScript with its HTML output. All three source pages returned HTTP 403. Titles and source remain unverified.
+
+| Original Pen                                      | Focus of the local comparison                        |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| [MWjYXeM](https://codepen.io/psoms86/pen/MWjYXeM) | Object identity versus prototype delegation          |
+| [rNMayEX](https://codepen.io/psoms86/pen/rNMayEX) | Per-instance and shared methods                      |
+| [zYKqYjq](https://codepen.io/psoms86/pen/zYKqYjq) | Constructor initialization versus linking prototypes |
+
 ## Requested JavaScript topics
 
 | Topic                   | Evidence from MWjYqeG                                                                                                                                              | Other Pens |
@@ -59,8 +69,8 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 | Part | Scope                                                                                                                             | Status and connections                                                                                             |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Implemented. Leads to part 2 and Factory.                                                                          |
-| 2    | [Understanding this in JavaScript — From Function Invocation to Arrow Functions](src/content/blog/javascript-this-invocation.mdx) | V5 review. Consolidates invocation, explicit binding, arrows, timers and handlers. Links back to part 1.           |
-| 3    | Prototypal inheritance                                                                                                            | Reserved. Trace instance lookup, shadowing and delegation. Prepare for Prototype.                                  |
+| 2    | [Understanding this in JavaScript — From Function Invocation to Arrow Functions](src/content/blog/javascript-this-invocation.mdx) | Published. Consolidates invocation, explicit binding, arrows, timers and handlers. Links back to part 1.           |
+| 3    | [Prototypal inheritance](src/content/blog/javascript-prototypes.mdx)                                                              | V6 review. Interactive lookup and shadowing. The Prototype pattern stays in the design series.                     |
 | 4    | Classes and instances                                                                                                             | Reserved. Compare instance fields, shared methods, private state and inheritance. Connect to Factory and Strategy. |
 
 ### JavaScript Design Patterns

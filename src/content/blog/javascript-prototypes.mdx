@@ -1,0 +1,224 @@
+---
+title: Understanding JavaScript Prototypes — How Inheritance Really Works
+description: Trace a property through its prototype chain, override a default and see why two instances can share a method without sharing their state.
+pubDate: 2026-12-28T15:00:00Z
+category: JavaScript
+series: JavaScript Under the Hood
+tags: [prototypes, inheritance, constructors]
+draft: false
+---
+
+import CodePen from '../../components/CodePen.astro';
+import Prediction from '../../components/Prediction.astro';
+import PrototypePlayground from '../../components/PrototypePlayground';
+
+## How can deleting a property give it a value?
+
+Imagine a notebook where every note starts out blue. You turn one note red, then delete its color. You might expect `undefined`. Instead, the note turns blue again.
+
+JavaScript lets an object delegate a property lookup to another object, its **prototype**. A note can use a shared default until you give it its own color. Change that default and every note still using it picks up the change.
+
+## One object or two?
+
+All three Pens show the console output as HTML in **Result**. Follow the code in **JS** alongside it. In this first experiment, ask whether you have two distinct objects.
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/MWjYXeM"
+  title="Object prototypal inheritance · original experiment"
+  tabs="js,result"
+/>
+
+**Corrected example.** Compare what `new Object` and `Object.create` return when you pass an existing object.
+
+```js
+const defaults = { color: 'blue' };
+const alias = new Object(defaults);
+const note = Object.create(defaults);
+
+console.log(alias === defaults); // true
+console.log(note === defaults); // false
+console.log(Object.getPrototypeOf(note) === defaults); // true
+console.log(note.color); // blue
+```
+
+Here, `new Object(defaults)` returns the existing object. Writing to `alias.color` changes `defaults.color` itself. There's no new inheritance link.
+
+`Object.create(defaults)` creates a distinct object with a link to `defaults`. It starts with no own properties. You can ask two different questions about the same key.
+
+```js
+console.log('color' in note); // true
+console.log(Object.hasOwn(note, 'color')); // false
+```
+
+The first check includes inherited properties. The second checks only the note.
+
+## Under the hood
+
+Reading `note.color` starts a search. JavaScript checks the note, then its prototype, then that object's prototype. The first matching property wins. If the search reaches `null` without a match, the read returns `undefined`.
+
+Three similar names describe different things.
+
+| Name             | Meaning                                                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `[[Prototype]]`  | The internal link from an object to its prototype or `null`. Inspect it with `Object.getPrototypeOf(note)`.                 |
+| `Note.prototype` | A property of the constructor function. Its object value normally becomes the internal prototype of each new instance.      |
+| `note.__proto__` | A legacy accessor usually inherited from `Object.prototype`. It can be missing or shadowed. Prefer `Object.getPrototypeOf`. |
+
+Try `Object.create(null)` if you want an object with no inherited properties. It has no inherited `hasOwnProperty` method, but `Object.hasOwn` still works.
+
+## Trace the lookup
+
+The arrows show the prototype links. The highlighted row shows where the search stops. At first, `note` has no color of its own, so the search stops at `defaults`.
+
+<PrototypePlayground client:load />
+
+1. **Set note to red.** Assigning to this writable inherited property creates an own property on the note. It now **shadows** the default.
+2. **Change the default to green.** The note stays red because the lookup stops before it reaches the default.
+3. **Delete the note color.** The note now reads green. Deleting the override reveals the current default, even though the original default was blue.
+4. **Delete the default.** The search goes through `Object.prototype` and reaches `null`. Add the default again to restore the inherited color.
+
+What if you set the property to `undefined` instead of deleting it? Run this after the first example.
+
+```js
+note.color = undefined;
+defaults.color = 'green';
+console.log(note.color);
+```
+
+<Prediction
+  question="What does the last line print?"
+  choices={['blue', 'green', 'undefined']}
+  answer="undefined"
+  why="The note still owns color. Lookup stops as soon as the key is found, even when its value is undefined."
+/>
+
+## Where does a constructor put its methods?
+
+Compare a function assigned inside a constructor with one assigned to its prototype. As you read the output, ask whether two instances can produce the same result using different functions.
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/rNMayEX"
+  title="Function prototypal inheritance · original experiment"
+  tabs="js,result"
+/>
+
+**Method comparison.** Both functions below read a title. Watch what happens when we compare the functions themselves.
+
+```js
+function Note(title) {
+  this.title = title;
+  this.ownTitle = function () {
+    return this.title;
+  };
+}
+
+Note.prototype.sharedTitle = function () {
+  return this.title;
+};
+
+const a = new Note('Ideas');
+const b = new Note('Drafts');
+
+console.log(a.ownTitle === b.ownTitle);
+console.log(a.sharedTitle === b.sharedTitle);
+```
+
+<Prediction
+  question="Which pair of results do you expect?"
+  choices={['true, true', 'false, true', 'false, false']}
+  answer="false, true"
+  why="Each constructor call creates a fresh ownTitle function. Both sharedTitle lookups reach the same function on Note.prototype."
+/>
+
+For this ordinary constructor, `new Note('Ideas')` creates an object linked to `Note.prototype`, runs `Note` with that object as `this`, and returns the object. An explicit object return can replace it, as in the [closure counter](../javascript-closures-module-pattern/).
+
+```js
+console.log(Object.getPrototypeOf(a) === Note.prototype); // true
+console.log(Object.getPrototypeOf(Note) === Function.prototype); // true
+console.log(Object.hasOwn(a, 'sharedTitle')); // false
+console.log(a.sharedTitle(), b.sharedTitle()); // Ideas Drafts
+```
+
+The constructor has its own prototype link, too. Notice which line inspects the instance and which inspects the function.
+
+The location of a method and its [receiver](../javascript-this-invocation/) are separate questions. JavaScript finds `sharedTitle` on `Note.prototype`, but `b.sharedTitle()` reads the title from `b`.
+
+## Why calling the parent isn't enough
+
+Suppose a pinned note needs a title and all the methods of a regular note. As you follow the constructor experiment’s output, separate two questions. Which properties did the parent initialize? Which methods can the child find through its prototype?
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/zYKqYjq"
+  title="Constructor inheritance · original experiment"
+  tabs="js,result"
+/>
+
+**Corrected constructor chain.** Continue with `Note` from the method comparison.
+
+```js
+function PinnedNote(title) {
+  Note.call(this, title);
+  this.pinned = true;
+}
+
+PinnedNote.prototype = Object.create(Note.prototype);
+Object.defineProperty(PinnedNote.prototype, 'constructor', {
+  value: PinnedNote,
+  writable: true,
+  configurable: true,
+});
+
+PinnedNote.prototype.unpin = function () {
+  this.pinned = false;
+};
+
+const pin = new PinnedNote('Read later');
+console.log(pin.sharedTitle()); // Read later
+console.log(pin instanceof PinnedNote); // true
+console.log(pin instanceof Note); // true
+console.log(typeof a.unpin); // undefined
+```
+
+- **Initialize the instance.** `Note.call(this, title)` runs the parent function on the new pinned note. With an argument list you could use `Note.apply(this, [title])` instead. Either form initializes the own properties. Neither connects the prototypes.
+- **Connect the objects.** `Object.create(Note.prototype)` gives the child a separate object for its methods, linked to the parent's methods. It doesn't run the parent constructor. Set up this link before creating instances.
+- **Restore the constructor property.** Defining it explicitly keeps it non-enumerable. This is a convenience for inspection. It doesn't determine inheritance.
+
+Assigning `PinnedNote.prototype = Note.prototype` would give both names the **same object**. Adding `unpin` would then expose it on regular notes too. Sharing that object provides no encapsulation. A separate child prototype keeps child methods off the parent, though it doesn't make them private.
+
+For ordinary constructors with the default `instanceof` behavior, JavaScript looks for the constructor's current `prototype` object in the instance's chain. Here the search visits `PinnedNote.prototype` and then `Note.prototype`. Both tests pass. Even `Object.create(Note.prototype) instanceof Note` is true without ever running `Note`.
+
+## The shared array trap
+
+```js
+const template = { tags: [] };
+const first = Object.create(template);
+const second = Object.create(template);
+
+first.tags.push('urgent');
+console.log(second.tags.length);
+```
+
+<Prediction
+  question="How many tags does the second note see?"
+  choices={['0', '1', 'TypeError']}
+  answer="1"
+  why="Both reads find the same array. Calling push mutates that array without assigning an own tags property to either note."
+/>
+
+If tags belong to individual notes, initialize `this.tags = []` inside the constructor. Each invocation then creates a separate array. The same rule applies to nested settings objects and maps.
+
+## Choosing what to share
+
+For a note editor, a shared formatting method makes sense. A user-specific draft belongs on the instance. A default color can live on the prototype if changing it should affect existing notes that haven't chosen a color.
+
+When a value surprises you, check `Object.hasOwn` first. Then walk the chain with `Object.getPrototypeOf` until you find the owner. For a method, also check which object received the call.
+
+## Next up: ES6 classes
+
+A method declared in an ES6 class body normally lives on the class's prototype. In the next article we'll follow that same lookup through `class`, `extends` and `super`.
+
+## References
+
+- MDN on [inheritance and the prototype chain](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain)
+- MDN on [the Object constructor](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/Object) and [Object.create](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/create)
+- MDN on [Object.hasOwn](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwn) and [instanceof](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/instanceof)
