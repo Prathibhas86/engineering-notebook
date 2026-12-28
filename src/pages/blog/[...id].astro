@@ -55,6 +55,10 @@ const minutes = Math.max(
   </article>
 </Layout>
 <script>
+  document.querySelectorAll('article table').forEach((table) => {
+    table.setAttribute('tabindex', '0');
+  });
+
   document.querySelectorAll('article pre.astro-code').forEach((pre) => {
     const button = document.createElement('button');
     button.textContent = 'Copy code';

@@ -1,0 +1,254 @@
+---
+title: Understanding this in JavaScript — From Function Invocation to Arrow Functions
+description: Predict what this refers to when you detach a method, bind a callback, start a timer or pass a handler to React.
+pubDate: 2026-12-28T12:00:00Z
+category: JavaScript
+series: JavaScript Under the Hood
+tags: [this, functions, callbacks, arrow-functions]
+draft: false
+---
+
+import ReceiverPlayground from '../../components/ReceiverPlayground';
+import Prediction from '../../components/Prediction.astro';
+import ThisDiagram from '../../components/ThisDiagram.astro';
+import CodePen from '../../components/CodePen.astro';
+
+## Why did the method forget its object?
+
+In [the closures experiment](../javascript-closures-module-pattern/), we could take `counter.value` out of the object and call it on its own. Try the same move with a method that reads `this`.
+
+```js
+'use strict';
+
+const panel = {
+  label: 'Inbox',
+  read() {
+    return this.label;
+  },
+};
+
+const read = panel.read;
+console.log(panel.read()); // Inbox
+console.log(read()); // TypeError
+```
+
+Both calls execute the same function. Only the first supplies `panel` as its **receiver**, the value the method gets as `this`. The second tries to read `label` from `undefined`.
+
+## What a call supplies
+
+Lexical scope lets a function look up a name like `panel` using the code around its definition. For an ordinary unbound function, JavaScript determines `this` when the function runs. Look at the expression that calls it.
+
+```js
+const other = { label: 'Sent', read };
+console.log(other.read()); // Sent
+```
+
+The function didn't move to a new lexical scope. Calling it through `other` supplied a different receiver.
+
+### Browser scripts, modules and strict mode
+
+Try this snippet on its own. For strict mode in a classic script, put `'use strict';` before the first statement.
+
+```js
+function receiver() {
+  return this;
+}
+console.log(this === window);
+console.log(receiver() === undefined);
+```
+
+| Browser environment        | Top-level `this` | Plain `receiver()` | Output      |
+| -------------------------- | ---------------- | ------------------ | ----------- |
+| Classic script, non-strict | `window`         | `window`           | true, false |
+| Classic script, strict     | `window`         | `undefined`        | true, true  |
+| ES module                  | `undefined`      | `undefined`        | false, true |
+
+Strict mode for a plain call depends on the **called function's code**. A strict caller can't make a separately defined non-strict function strict. Modules are always strict. A playground that wraps your code in a function can also change the context you're observing.
+
+### Choosing a receiver explicitly
+
+```js
+function format(prefix, end) {
+  return prefix + this.label + end;
+}
+
+console.log(format.call(panel, 'Open ', '!')); // Open Inbox!
+console.log(format.apply(other, ['Open ', '!'])); // Open Sent!
+
+const openInbox = format.bind(panel, 'Open ');
+console.log(openInbox.call(other, '?'));
+```
+
+`call` passes individual arguments. `apply` takes an array or array-like object. Both invoke the function immediately. `bind` creates a function you can call later, optionally fixing some arguments too.
+
+<Prediction
+  question="What does the last line print?"
+  choices={['Open Sent?', 'Open Inbox?', 'TypeError']}
+  answer="Open Inbox?"
+  why="The bound function keeps panel as its receiver. The later call supplies the question mark but cannot replace panel."
+/>
+
+### What changes with new?
+
+```js
+function Panel(label) {
+  this.label = label;
+}
+
+const BoundPanel = Panel.bind(panel);
+const archive = new BoundPanel('Archive');
+console.log(archive.label, panel.label); // Archive Inbox
+```
+
+Construction supplies a fresh instance to this ordinary constructor, ignoring the bound receiver. The original panel stays unchanged. A constructor can explicitly return another object, as the counter factory did in part one.
+
+## Reading an execution context
+
+<ThisDiagram />
+
+Compare the calls below. The experiment catches the detached call’s error so you can see the next two results. Both `other.read()` and `read.call(other)` supply `other` as the receiver.
+
+<ReceiverPlayground client:load />
+
+Each row represents a separate invocation. In the middle row the function still runs. Accessing `this.label` inside it causes the error.
+
+## Predict the callback output
+
+A nested function can close over local variables and still get a different `this`. Run this example in a browser.
+
+```js
+const timerPanel = {
+  label: 'Inbox',
+  later() {
+    const message = 'Ready';
+    setTimeout(function () {
+      console.log(message, this === window);
+    }, 0);
+    setTimeout(() => {
+      console.log(message, this.label);
+    }, 0);
+  },
+};
+
+timerPanel.later();
+console.log('Scheduled');
+```
+
+<Prediction
+  question="Which line appears first?"
+  choices={['Ready true', 'Ready Inbox', 'Scheduled']}
+  answer="Scheduled"
+  why="A zero delay schedules work for a later task. The current script finishes first."
+/>
+
+<Prediction
+  question="What does the arrow callback print?"
+  choices={['Ready Inbox', 'Ready undefined', 'TypeError']}
+  answer="Ready Inbox"
+  why="The arrow uses the surrounding method’s this binding. Both callbacks retain the local message."
+/>
+
+<ThisDiagram arrow />
+
+The ordinary callback prints `Ready true` because the browser's timer invokes it with the window as receiver. This also holds for a strict callback. A timer invocation differs from writing `callback()` yourself. Other hosts can supply different receivers.
+
+An arrow has no `this` binding of its own. It follows the surrounding lexical environment to find one. Moving that arrow to an object literal at module top level would give it access to the module's `undefined` receiver. An object literal doesn't create a new `this` binding.
+
+### Run the original CodePen experiments
+
+Use the four Pens below as one prediction exercise. Before running each example, find the expression that invokes the function. If a callback is passed elsewhere, identify who eventually calls it. For an arrow, trace outward to the enclosing `this` binding.
+
+Open the Pen's console to compare your prediction with the result. If the output surprises you, check the script mode and any wrapper first. The worked examples above are separate from the embedded sources.
+
+<details>
+  <summary>Experiments 1 and 2</summary>
+  <CodePen
+    url="https://codepen.io/psoms86/pen/abNerYZ"
+    title="JavaScript invocation experiment 1 · abNerYZ"
+    tabs="js"
+  />
+  <CodePen
+    url="https://codepen.io/psoms86/pen/XWpoLOB"
+    title="JavaScript invocation experiment 2 · XWpoLOB"
+    tabs="js"
+  />
+</details>
+
+<details>
+  <summary>Experiments 3 and 4</summary>
+  <CodePen
+    url="https://codepen.io/psoms86/pen/VwKYBRO"
+    title="JavaScript invocation experiment 3 · VwKYBRO"
+    tabs="js"
+  />
+  <CodePen
+    url="https://codepen.io/psoms86/pen/jOqgbbb"
+    title="JavaScript invocation experiment 4 · jOqgbbb"
+    tabs="js"
+  />
+</details>
+
+## When a class method becomes a DOM listener
+
+```js
+class Toolbar {
+  report(event) {
+    console.log(this === event.currentTarget);
+  }
+}
+
+const toolbar = new Toolbar();
+const button = document.createElement('button');
+button.addEventListener('click', toolbar.report);
+button.click(); // true
+```
+
+Class methods are strict, but the DOM explicitly supplies the element listening for the event. Passing `toolbar.report` passes the function alone. The listener receives the button as `this`. If you click an icon inside a button, `event.target` can be the icon while `event.currentTarget` is the button.
+
+To keep the toolbar as receiver, replace the registration above with a bound listener.
+
+```js
+const report = toolbar.report.bind(toolbar);
+button.addEventListener('click', report);
+button.click(); // false
+button.removeEventListener('click', report);
+```
+
+Keep the bound function if you plan to remove it. Calling `bind` again creates a different function.
+
+## Choosing a handler in React
+
+In a React class component, bind an ordinary method once in the constructor or use an arrow class field. In a function component, a closure over props is usually enough.
+
+```jsx
+function FolderButton({ folder, onOpen }) {
+  return <button onClick={() => onOpen(folder)}>Open {folder}</button>;
+}
+```
+
+Clicking the button passes the folder from that render to `onOpen`. Writing `onClick={onOpen(folder)}` would invoke it during render. If you need the button element, read `event.currentTarget` inside the handler. Avoid assuming React supplies the same receiver as a native listener.
+
+## Binding rules in order
+
+First check whether the function is an arrow. For an ordinary function, use the first applicable row below.
+
+| Order        | Invocation                        | How to find `this`                                                                                            |
+| ------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Special case | Arrow                             | Follow the enclosing binding. Even `call`, `apply` and `bind` cannot change it. Arrows cannot be constructed. |
+| 1            | `new F()`                         | For a constructible ordinary function, use the new instance, even if bound.                                   |
+| 2            | Bound function                    | Use the original bound receiver for a normal call.                                                            |
+| 3            | `fn.call(x)`, `fn.apply(x, args)` | Use the supplied receiver.                                                                                    |
+| 4            | `obj.fn()`                        | Use the object before the final property access.                                                              |
+| 5            | `fn()`                            | Strict functions receive `undefined`. Non-strict functions use the global object.                             |
+
+For non-strict ordinary functions, JavaScript also substitutes the global object for an explicit `null` or `undefined` receiver and boxes primitive receivers. Strict functions preserve the supplied value.
+
+## Takeaways
+
+When a callback breaks, write down the call that actually runs it. Then decide whether the function needs a receiver at all. If it only needs a local value, a closure like the one in the [module pattern counter](../javascript-closures-module-pattern/) can make the dependency clear.
+
+## References
+
+- MDN on [this](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this), [bind](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind) and [new](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new)
+- MDN on [arrow functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions) and [browser timers](https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout)
+- React on [responding to events](https://react.dev/learn/responding-to-events)

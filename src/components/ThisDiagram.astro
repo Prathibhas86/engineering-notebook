@@ -1,0 +1,75 @@
+---
+const { arrow = false } = Astro.props;
+const rows = arrow
+  ? [
+      ['timerPanel.later()', 'method call', 'this → timerPanel'],
+      ['timer runs arrow', 'outer binding', 'this → timerPanel'],
+      ['timer runs function', 'browser callback', 'this → window'],
+    ]
+  : [
+      ['panel.read()', 'method call', 'this → panel'],
+      ['read()', 'strict plain call', 'this → undefined'],
+      ['read.call(other)', 'explicit receiver', 'this → other'],
+    ];
+---
+
+<figure>
+  <figcaption>
+    {arrow
+      ? 'Timer callbacks created inside timerPanel.later()'
+      : 'Three calls to the same strict function'}
+  </figcaption>
+  {rows.map(([code, label, result]) => (
+    <div>
+      <code>{code}</code>
+      <span>
+        {label} <b aria-hidden="true">→</b>
+      </span>
+      <code>{result}</code>
+    </div>
+  ))}
+</figure>
+<style>
+  figure {
+    margin: 1.5rem 0;
+    font:
+      16px/1.5 Arial,
+      sans-serif;
+    border: 1px solid var(--line);
+    padding: 1rem;
+    background: var(--paper);
+    border-radius: 12px;
+  }
+  figcaption {
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  figure div {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    margin-top: 0.65rem;
+  }
+  span {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  code {
+    padding: 0.6rem 0.2rem;
+    border-radius: 6px;
+    background: var(--mint);
+    color: var(--green);
+  }
+  @media (max-width: 640px) {
+    figure div {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    b {
+      display: inline-block;
+      transform: rotate(90deg);
+    }
+  }
+</style>

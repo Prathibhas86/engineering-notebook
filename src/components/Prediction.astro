@@ -1,0 +1,92 @@
+---
+interface Props {
+  question: string;
+  choices: string[];
+  answer: string;
+  why: string;
+}
+const { question, choices, answer, why } = Astro.props;
+if (!choices.includes(answer)) throw new Error('Missing prediction answer');
+---
+
+<fieldset data-prediction data-why={why}>
+  <legend>{question}</legend>
+  <div hidden>
+    {choices.map((choice) => (
+      <button
+        type="button"
+        data-correct={String(choice === answer)}
+        aria-pressed="false"
+      >
+        {choice}
+      </button>
+    ))}
+  </div>
+  <output aria-live="polite" aria-atomic="true"></output>
+  <details>
+    <summary>Reveal explanation</summary>
+    <strong>{answer}.</strong> <span>{why}</span>
+  </details>
+</fieldset>
+<script>
+  document.querySelectorAll('[data-prediction]').forEach((group) => {
+    const controls = group.querySelector('div')!;
+    controls.hidden = false;
+    const feedback = group.querySelector('output')!;
+    const details = group.querySelector('details')!;
+    controls.querySelectorAll('button').forEach((button) => {
+      button.onclick = () => {
+        controls
+          .querySelectorAll('button')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        const correct = button.dataset.correct === 'true';
+        feedback.textContent = correct
+          ? 'Correct. ' + group.getAttribute('data-why')
+          : 'Try again or reveal the explanation.';
+        details.open = false;
+      };
+    });
+  });
+</script>
+<style>
+  fieldset {
+    min-width: 0;
+    margin: 1.8rem 0;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    font:
+      16px/1.6 Arial,
+      sans-serif;
+  }
+  legend {
+    font-weight: bold;
+    max-width: 100%;
+    padding: 0 0.35rem;
+  }
+  div:not([hidden]) {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  fieldset button {
+    margin: 0;
+    min-height: 44px;
+    font: inherit;
+    flex: auto;
+  }
+  button[aria-pressed='true'] {
+    background: var(--green);
+    color: var(--bg);
+  }
+  output:not(:empty) {
+    display: block;
+    margin-top: 12px;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--green);
+    margin-top: 10px;
+  }
+</style>

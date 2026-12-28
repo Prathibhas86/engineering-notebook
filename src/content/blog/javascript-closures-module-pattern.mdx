@@ -73,6 +73,8 @@ Follow `decrement()` down to `changeBy(-1)`. The helper subtracts one from the c
 
 Increment A twice, then decrement B once. You should see A at 2 and B at −1. Reset A. What happens to B?
 
+Each operation writes the new value to the output panel and the browser console. **Clear output** clears the history while both counters keep their values.
+
 <CounterPlayground client:load />
 
 B stays at −1. Each panel has its own closure. The playground implements Reset by creating a fresh counter for that panel. The original API still has just three methods.
@@ -87,9 +89,9 @@ a.value(); // 1
 b.value(); // 0
 ```
 
-Here's the original experiment on CodePen.
+The original CodePen logs to the developer console, so its Result tab can look empty. Use the playground above for visible results or inspect the original JavaScript below.
 
-<CodePen url="https://codepen.io/psoms86/pen/MWjYqeG" title="Module pattern counter by psoms86" tabs="js,result" />
+<CodePen url="https://codepen.io/psoms86/pen/MWjYqeG" title="Module pattern counter by psoms86" tabs="js" />
 
 ## What can surprise you?
 
@@ -107,7 +109,7 @@ The assignment adds a new property. The function still reads its original local 
 
 **Why does `new c()` work?** With this ordinary function, `new` creates an object and supplies it as `this`. When the function explicitly returns another object, that object becomes the result. Here, `c` never uses `this` and always returns an object literal. A plain `c()` is sufficient.
 
-**What if you pass a method around?** Try `const read = a.value`. Calling `read()` still reads A's count because the function uses its closure. Passing the function along doesn't create another counter.
+**What if you pass a method around?** Try `const read = a.value`. Calling `read()` still reads A's count because the function uses its closure. Passing the function along doesn't create another counter. See [how detaching a method changes its receiver](../javascript-this-invocation/) when it reads `this` instead.
 
 ## Modern alternatives
 

@@ -1,0 +1,54 @@
+.experiment {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  margin: 1rem 0;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+}
+.experiment-heading,
+.experiment-log > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.experiment-heading {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 1rem;
+}
+.prose .experiment-heading button,
+.prose .experiment-run {
+  min-height: 44px;
+  margin: 0;
+  font-size: 15px;
+  background: var(--mint);
+}
+.experiment-heading button[aria-disabled='true'] {
+  cursor: default;
+  background: var(--paper);
+  color: var(--muted);
+}
+.experiment-log {
+  max-height: 13rem;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.experiment-log > div {
+  padding: 0.35rem 0;
+}
+.experiment-log > div + div {
+  border-top: 1px solid var(--line);
+}
+.experiment-log code {
+  font-size: 15px;
+}
+.experiment-log strong {
+  color: var(--green);
+}
+.experiment-log span {
+  color: var(--muted);
+}

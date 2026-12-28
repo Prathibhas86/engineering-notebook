@@ -397,3 +397,33 @@ code {
 .astro-code span[style*='#6A737D' i] {
   color: #b2beca !important;
 }
+
+.prose table {
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  overflow-wrap: normal;
+}
+.prose :is(td, th) {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.prose th {
+  background: var(--mint);
+}
+.prose > details {
+  margin-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.prose > details > summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  color: var(--green);
+  font:
+    600 16px/1.6 Arial,
+    sans-serif;
+}

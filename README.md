@@ -103,3 +103,9 @@ import CodePen from '../../components/CodePen.astro';
 The build generates `rss.xml` with published article summaries and `sitemap.xml` with public page URLs. The shared layout adds RSS discovery, canonical URLs, Open Graph and Twitter summary metadata. Articles also include publication time, category and tags.
 
 Canonical and social URLs use the production address even during local preview. The placeholder stays in the repository as a draft and is excluded from both XML files.
+
+## Visible experiment results
+
+Use `useExperimentOutput()` and `ExperimentOutput` from `src/components/ExperimentOutput.tsx` for interactive JavaScript examples, including future inheritance experiments. Call `log(label, value)` in the event handler after each operation. It logs the original value to the console and displays its string representation as text in the live HTML log. For objects, choose a meaningful property or a readable snapshot. Pass `entries` and `clear` to the panel. Keep clearing output separate from resetting the experiment.
+
+See `CounterPlayground.tsx` for a running history and `ReceiverPlayground.tsx` for a fresh comparison on each run. Mount the React component with `client:load` in MDX. Keep the original Pen linked alongside the local version.
