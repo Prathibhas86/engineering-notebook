@@ -1,0 +1,79 @@
+---
+import { penPattern, penMessage } from '../codepen';
+type Editor = 'html' | 'css' | 'js';
+interface Props {
+  url: string;
+  title: string;
+  height?: number;
+  tabs?: Editor | 'result' | `${Editor},result`;
+}
+const { url, title, height = 420, tabs = 'js,result' } = Astro.props;
+const match = penPattern.exec(url);
+if (!match) throw new Error(penMessage);
+if (!title?.trim()) throw new Error('CodePen requires a descriptive title');
+if (!Number.isSafeInteger(height) || height <= 0)
+  throw new Error('Expected a positive integer height');
+if (!/^(result|(html|css|js)(,result)?)$/.test(tabs))
+  throw new Error('Unsupported CodePen tabs');
+const [, author, id] = match;
+const src = `https://codepen.io/${author}/embed/${id}?default-tab=${tabs}&theme-id=light`;
+---
+
+<figure class="pen">
+  <figcaption>
+    {title} · <a href={url}>Open original on CodePen ↗</a>
+  </figcaption>
+  <iframe
+    data-pen
+    title={title}
+    loading="lazy"
+    height={height}
+    src={src}
+  ></iframe>
+  <small>
+    Preview unavailable? Use the link above to run the Pen directly.
+  </small>
+</figure>
+<style>
+  .pen {
+    margin: 2rem 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--paper);
+    font:
+      16px/1.5 Arial,
+      sans-serif;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+  figcaption,
+  small {
+    display: block;
+    padding: 12px 16px;
+  }
+  small {
+    color: var(--muted);
+  }
+</style>
+<script>
+  const root = document.documentElement;
+  function syncPens() {
+    const theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    document
+      .querySelectorAll<HTMLIFrameElement>('iframe[data-pen]')
+      .forEach((frame) => {
+        const src = new URL(frame.src);
+        if (src.searchParams.get('theme-id') === theme) return;
+        src.searchParams.set('theme-id', theme);
+        frame.src = src.href;
+      });
+  }
+  syncPens();
+  new MutationObserver(syncPens).observe(root, {
+    attributeFilter: ['data-theme'],
+  });
+</script>

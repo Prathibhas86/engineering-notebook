@@ -1,0 +1,22 @@
+---
+import { url, date, published } from '../posts';
+interface Props {
+  posts: Awaited<ReturnType<typeof published>>;
+}
+const { posts } = Astro.props;
+---
+
+{posts.map(({ id, data }) => (
+  <a class="post" href={url('blog/' + id + '/')}>
+    <div>
+      <div class="meta">
+        <span>{data.category}</span> ·{' '}
+        <time datetime={data.pubDate.toISOString()}>{date(data.pubDate)}</time>
+      </div>
+      <h3>{data.title}</h3>
+      <p>{data.description}</p>
+    </div>
+    <span aria-hidden="true">→</span>
+  </a>
+))}
+{!posts.length && <p>No published articles yet.</p>}

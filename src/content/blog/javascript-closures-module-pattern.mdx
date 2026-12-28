@@ -1,0 +1,148 @@
+---
+title: Understanding JavaScript Closures Through the Module Pattern
+description: Follow a counter from a local variable to three public methods, then try two independent closures side by side.
+pubDate: 2026-12-28
+category: JavaScript
+series: JavaScript Under the Hood
+tags: [closures, encapsulation, module-pattern]
+draft: false
+---
+
+import CodePen from '../../components/CodePen.astro';
+import ClosureDiagram from '../../components/ClosureDiagram.astro';
+import CounterPlayground from '../../components/CounterPlayground';
+
+## Who gets to change the count?
+
+Imagine a counter that should move one step at a time. Give it a public `count` property and any caller can write `counter.count = 500`. Put the count inside `increment()` and initialize it to zero there, and every click starts over.
+
+We need a variable that survives between calls, with a small set of functions that control how it changes. Where should that variable live?
+
+## The original implementation
+
+```js
+var c = function() {
+  var privateCounter = 0;
+
+  function changeBy(val) {
+    privateCounter += val;
+  }
+
+  return {
+    increment: function() {
+      changeBy(1);
+    },
+    decrement: function() {
+      changeBy(-1);
+    },
+    value: function() {
+      return privateCounter;
+    }
+  };
+};
+
+const counter = new c();
+```
+
+Try predicting the last line before you run it.
+
+```js
+counter.increment();
+counter.increment();
+counter.decrement();
+counter.value(); // 1
+```
+
+By the time we call `increment()`, the call to `c` has already finished. How can `value()` still see what changed?
+
+## Under the hood
+
+**Lexical scope** means the nesting of the code determines where JavaScript looks for a name. Inside `increment`, there's no local declaration of `changeBy`, so JavaScript finds it in the surrounding scope of `c`. The same lookup takes `changeBy` to `privateCounter`.
+
+A **closure** pairs a function with access to its surrounding lexical environment. The returned functions keep that access after `c` returns. They share a live binding, so when `changeBy(1)` updates the count, the next call to `value()` reads the updated number.
+
+That separation between public operations and private details is **encapsulation**. This version of the **module pattern** wraps the details in a function and returns an object containing the public API. Here, `c` is a factory that creates a fresh module on each call.
+
+## How the methods share state
+
+<ClosureDiagram />
+
+Follow `decrement()` down to `changeBy(-1)`. The helper subtracts one from the count. Follow the right-hand path back up and `value()` returns that same count without changing it.
+
+## Try two independent counters
+
+Increment A twice, then decrement B once. You should see A at 2 and B at −1. Reset A. What happens to B?
+
+<CounterPlayground client:load />
+
+B stays at −1. Each panel has its own closure. The playground implements Reset by creating a fresh counter for that panel. The original API still has just three methods.
+
+You can check the same independence in JavaScript.
+
+```js
+const a = c();
+const b = c();
+a.increment();
+a.value(); // 1
+b.value(); // 0
+```
+
+Here's the original experiment on CodePen.
+
+<CodePen url="https://codepen.io/psoms86/pen/MWjYqeG" title="Module pattern counter by psoms86" tabs="js,result" />
+
+## What can surprise you?
+
+**Can you reach the private names through the object?** Property lookup checks the object and its prototype chain. It doesn't search the lexical environment of the object's methods.
+
+```js
+const sample = c();
+sample.privateCounter; // undefined
+sample.changeBy; // undefined
+sample.privateCounter = 500;
+sample.value(); // 0
+```
+
+The assignment adds a new property. The function still reads its original local variable. Calling `sample.changeBy(5)` would throw a `TypeError` because the missing property evaluates to `undefined`.
+
+**Why does `new c()` work?** With this ordinary function, `new` creates an object and supplies it as `this`. When the function explicitly returns another object, that object becomes the result. Here, `c` never uses `this` and always returns an object literal. A plain `c()` is sufficient.
+
+**What if you pass a method around?** Try `const read = a.value`. Calling `read()` still reads A's count because the function uses its closure. Passing the function along doesn't create another counter.
+
+## Modern alternatives
+
+An **ES module** can keep a variable private by leaving it unexported. Callers importing the same module instance share its state.
+
+```js
+// counter.js
+let count = 0;
+export const increment = () => { count += 1; };
+export const value = () => count;
+```
+
+For independent counters, you can export a factory like `c` instead. Another option is a **private class field**.
+
+```js
+class Counter {
+  #count = 0;
+  increment() { this.#count += 1; }
+  decrement() { this.#count -= 1; }
+  value() { return this.#count; }
+}
+```
+
+Each `new Counter()` gets its own `#count`. JavaScript rejects direct access to `#count` outside the class body. These methods also rely on their receiver, so calling a detached `value` without the instance would fail.
+
+## Where to use this pattern
+
+- **Request tracking.** Keep a pending count per panel. Expose start and finish operations so the panel can show a spinner until the last request finishes.
+- **Debounced search.** Give each search box a closure over its own timer ID. Typing in one box won't cancel the other box's pending search.
+
+## Takeaways
+
+Ask two questions when reading a closure. **Where was the variable declared? Which function call created it?** The first tells you which functions can reach it. The second explains why three methods share one count while two counters stay independent.
+
+## References
+
+- [MDN's guide to closures](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures) includes a closely related counter example using `privateCounter`, `changeBy` and a factory called `makeCounter`.
+- [Original counter experiment on CodePen](https://codepen.io/psoms86/pen/MWjYqeG)

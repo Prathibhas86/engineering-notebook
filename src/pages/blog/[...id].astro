@@ -1,0 +1,75 @@
+---
+import Layout from '../../components/Layout.astro';
+import { published, url, date } from '../../posts';
+import { slug } from '../../categories';
+import { render, type CollectionEntry } from 'astro:content';
+export async function getStaticPaths() {
+  return (await published()).map((post) => ({
+    params: { id: post.id },
+    props: { post },
+  }));
+}
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+const { post } = Astro.props;
+const d = post.data;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const minutes = Math.max(
+  1,
+  Math.ceil((post.body || '').trim().split(/\s+/).length / 200),
+);
+---
+
+<Layout title={d.title} description={d.description} article={d}>
+  <article class="page prose">
+    <a href={url('articles/')}>← All articles</a>
+    {d.series && <div class="meta">{d.series}</div>}
+    <h1>{d.title}</h1>
+    <div class="meta">
+      <a href={url('articles/' + slug(d.category) + '/')}>{d.category}</a> ·{' '}
+      <time datetime={d.pubDate.toISOString()}>{date(d.pubDate)}</time> ·{' '}
+      {minutes} min read
+    </div>
+    <div class="tags">
+      {d.tags.map((tag) => (
+        <span>#{tag} </span>
+      ))}
+    </div>
+    {toc.length > 0 && (
+      <nav aria-label="Table of contents">
+        <strong>On this page</strong>
+        {toc.map((h) => (
+          <a
+            style={h.depth === 3 ? 'padding-left:1em' : ''}
+            href={'#' + h.slug}
+          >
+            {h.text}
+          </a>
+        ))}
+      </nav>
+    )}
+    <Content />
+    {d.codepenUrl && <a href={d.codepenUrl}>Open in CodePen ↗</a>}
+  </article>
+</Layout>
+<script>
+  document.querySelectorAll('article pre.astro-code').forEach((pre) => {
+    const button = document.createElement('button');
+    button.textContent = 'Copy code';
+    button.setAttribute('aria-live', 'polite');
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(
+          pre.querySelector('code')?.textContent || '',
+        );
+        button.textContent = 'Copied!';
+      } catch {
+        button.textContent = 'Copy failed';
+      }
+      setTimeout(() => (button.textContent = 'Copy code'), 2000);
+    };
+    pre.before(button);
+  });
+</script>

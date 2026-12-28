@@ -1,0 +1,33 @@
+---
+import Layout from '../../components/Layout.astro';
+import Posts from '../../components/Posts.astro';
+import { published, url } from '../../posts';
+import { categories, slug } from '../../categories';
+export function getStaticPaths() {
+  return [undefined, ...categories].map((name) => ({
+    params: { category: name && slug(name) },
+    props: { name },
+  }));
+}
+const { name } = Astro.props;
+const posts = (await published()).filter(
+  (p) => !name || p.data.category === name,
+);
+---
+
+<Layout title={name || 'Articles'}>
+  <div class="page">
+    <h1>{name || 'Articles'}</h1>
+    <nav class="filters" aria-label="Article category">
+      {['All', ...categories].map((c) => (
+        <a
+          aria-current={(name || 'All') === c ? 'page' : undefined}
+          href={url('articles/' + (c === 'All' ? '' : slug(c) + '/'))}
+        >
+          {c}
+        </a>
+      ))}
+    </nav>
+    <Posts posts={posts} />
+  </div>
+</Layout>

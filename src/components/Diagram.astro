@@ -1,0 +1,60 @@
+<svg
+  viewBox="0 0 420 290"
+  fill="none"
+  stroke="currentColor"
+  aria-hidden="true"
+  class="diagram"
+>
+  <defs>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r=".85" stroke="none" fill="currentColor" />
+    </pattern>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 5 5 0" opacity=".45" />
+    </pattern>
+    <g id="sheet" stroke-linejoin="round" stroke-width="1.6">
+      <path d="M82 0v9l128 65 128-65V0" fill="var(--green)" />
+      <path d="M82 0v9l128 65v-9" fill="var(--bg)" />
+      <path d="M82 0 210-65 338 0 210 65Z" />
+    </g>
+  </defs>
+  <rect
+    width="420"
+    height="290"
+    stroke="none"
+    fill="url(#dots)"
+    opacity=".32"
+  />
+  <path
+    stroke-dasharray="4 5"
+    d="M210 0v290M24 58l372 188M24 246 396 58M82 43v185M338 43v185"
+  />
+  <use href="#sheet" y="197" fill="var(--bg)" />
+  <use href="#sheet" y="197" fill="url(#hatch)" />
+  <use href="#sheet" y="142" fill="var(--mint)" />
+  <path d="M110 144l95 48 101-51M137 141l68 35 75-38" />
+  <use href="#sheet" y="87" fill="var(--bg)" />
+  <path d="M82 87 210 22 242 38 114 103Z" fill="var(--mint)" />
+  <g
+    transform="matrix(1 .51 -1 .51 222 93)"
+    stroke-width="4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M-14-14-28 0l14 14M14-14 28 0 14 14M5-19-5 19" />
+  </g>
+  <path d="M82 87H42v42m296 13h42v-40M82 197H28m310 0h38v35" />
+  {[
+    [42, 129],
+    [380, 102],
+    [28, 197],
+    [376, 232],
+    [210, 22],
+  ].map(([cx, cy]) => (
+    <circle cx={cx} cy={cy} r="4" fill="var(--bg)" stroke-width="2" />
+  ))}
+  <path
+    d="M58 33h12m-6-6v12m283 22h12m-6-6v12M96 254h12m-6-6v12"
+    stroke-width="2"
+  />
+</svg>

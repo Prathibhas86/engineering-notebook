@@ -1,0 +1,41 @@
+.counters {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+}
+.counters fieldset {
+  margin: 0;
+  min-width: 0;
+  padding: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.counters legend {
+  padding: 0 0.4rem;
+  font-weight: bold;
+}
+.counters output {
+  display: block;
+  text-align: center;
+  color: var(--green);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 1rem;
+}
+.counters fieldset div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.counters button {
+  margin: 0;
+  flex: auto;
+  min-height: 44px;
+  padding: 8px;
+  background: var(--mint);
+  font-size: 14px;
+}

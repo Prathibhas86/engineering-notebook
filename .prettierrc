@@ -1,0 +1,11 @@
+{
+  "plugins": ["prettier-plugin-astro"],
+  "singleQuote": true,
+  "overrides": [
+    { "files": "*.astro", "options": { "parser": "astro" } },
+    {
+      "files": "**/javascript-closures-module-pattern.mdx",
+      "options": { "embeddedLanguageFormatting": "off" }
+    }
+  ]
+}
