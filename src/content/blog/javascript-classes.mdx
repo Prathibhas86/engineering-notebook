@@ -1,0 +1,285 @@
+---
+title: Understanding JavaScript Classes — From Constructor Functions to ES6
+description: Build the same vehicle with a constructor and a class, compare their methods, and see what changes when you detach a callback or extend a class.
+pubDate: 2026-12-28T15:20:00Z
+category: JavaScript
+series: JavaScript Under the Hood
+tags: [classes, constructors, inheritance, encapsulation]
+draft: false
+---
+
+import ClassPlayground from '../../components/ClassPlayground.jsx';
+import RobotCharge from '../../components/RobotCharge';
+import Prediction from '../../components/Prediction.astro';
+import CodePen from '../../components/CodePen.astro';
+
+## What changes when you rewrite a constructor as a class?
+
+You replace a constructor function with a class. The same tests pass. Every vehicle still has a name, and calling `describe()` still returns it. Then a loop that used to list both `name` and `describe` lists only `name`.
+
+Where did the method go?
+
+## Start with a single vehicle
+
+An object literal is enough for one tram. If you need more vehicles, a factory can return a fresh object each time.
+
+```js
+const tram = {
+  name: 'Tram',
+  describe() {
+    return this.name;
+  },
+};
+
+function makeVehicle(name) {
+  return {
+    name,
+    describe() {
+      return this.name;
+    },
+  };
+}
+
+const bus = makeVehicle('Bus');
+console.log(tram.describe(), bus.describe()); // Tram Bus
+```
+
+This factory creates a new function for each vehicle. A factory can also share methods through a prototype. Let's make that sharing explicit in two other versions.
+
+```js
+function VehicleFn(name) {
+  this.name = name;
+}
+
+VehicleFn.prototype.describe = function () {
+  return this.name;
+};
+
+class Vehicle {
+  constructor(name) {
+    this.name = name;
+  }
+
+  describe() {
+    return this.name;
+  }
+}
+
+const classic = new VehicleFn('Tram');
+const modern = new Vehicle('Tram');
+console.log(classic.describe(), modern.describe()); // Tram Tram
+```
+
+## What new actually builds
+
+For these base constructors, `new` creates an object linked to the constructor's `prototype`, supplies it as `this` and runs the constructor body. Both bodies create an own property called `name`. Neither returns another object, so the new instance becomes the result.
+
+| Instance  | Own property   | Where lookup finds the method  |
+| --------- | -------------- | ------------------------------ |
+| `classic` | `name: 'Tram'` | `VehicleFn.prototype.describe` |
+| `modern`  | `name: 'Tram'` | `Vehicle.prototype.describe`   |
+
+Each row follows the [prototype chain from part three](../javascript-prototypes/). Two instances of the same constructor share one method. The two constructors have separate prototypes.
+
+### The missing method
+
+```js
+function visibleKeys(value) {
+  const keys = [];
+  for (const key in value) keys.push(key);
+  return keys;
+}
+
+console.log(visibleKeys(classic)); // ['name', 'describe']
+console.log(visibleKeys(modern)); // ['name']
+```
+
+A `for...in` loop includes inherited enumerable string keys. Assigning a new property directly to `VehicleFn.prototype` made it enumerable. The class definition created a **non-enumerable** method. Both methods are writable and configurable. You can inspect those flags with `Object.getOwnPropertyDescriptor(Vehicle.prototype, 'describe')`.
+
+<Prediction
+  question="What does Object.keys(classic) return?"
+  choices={["['name']", "['name', 'describe']", '[]']}
+  answer="['name']"
+  why="Object.keys lists only own enumerable string keys. The method lives on the prototype."
+/>
+
+### Three more differences
+
+- **Calling.** `Vehicle('Tram')` throws a `TypeError`. An ordinary constructor function can run as a plain function, though a strict function assigning to `this.name` will fail if its receiver is undefined.
+- **Strict mode.** Class bodies always run in strict mode. Ordinary functions depend on their context or a strict directive. ES modules are already strict.
+- **Initialization.** A function declaration can be called before its line in the same scope. A class declaration has a binding that remains uninitialized until evaluation reaches the declaration. Accessing it earlier throws a `ReferenceError`.
+
+## Try the Vehicle experiment
+
+Use **Compare instances** to inspect both implementations. Then use **Detach callbacks** to call a method, a bound function and an arrow without an object before the call.
+
+<ClassPlayground client:load />
+
+The comparison uses the two constructors above. The callback experiment adds these controls to the class version.
+
+```js
+class Controls extends Vehicle {
+  constructor(name) {
+    super(name);
+    this.bound = this.describe.bind(this);
+  }
+
+  arrow = () => this.name;
+}
+
+const controls = new Controls('Tram');
+const { describe, bound, arrow } = controls;
+console.log(bound(), arrow()); // Tram Tram
+describe(); // TypeError
+```
+
+The detached method loses its [receiver](../javascript-this-invocation/). Binding creates a function tied to the instance. The arrow field captures the instance's `this` during initialization. Both produce a function per instance. The original `describe` stays on the prototype.
+
+Use the Vehicle Pen to trace where a method is passed as a callback. The local comparison above catches the error so you can see all three results together.
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/VwKYBRO"
+  title="Vehicle class and method binding"
+  tabs="js"
+/>
+
+## From constructor inheritance to extends
+
+In the constructor inheritance experiment, look for the two jobs of initializing the instance and linking the prototypes.
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/zYKqYjq"
+  title="Constructor inheritance"
+  tabs="js,result"
+/>
+
+Here's the class version of that idea. An electric vehicle keeps the base description and adds its power source.
+
+```js
+class ElectricVehicle extends Vehicle {
+  power = 'electric';
+
+  constructor(name) {
+    super(name);
+    this.name = this.name.toUpperCase();
+  }
+
+  describe() {
+    return super.describe() + ' · ' + this.power;
+  }
+}
+
+const shuttle = new ElectricVehicle('Shuttle');
+console.log(shuttle.describe()); // SHUTTLE · electric
+```
+
+`extends` links `ElectricVehicle.prototype` to `Vehicle.prototype`. It also links the constructors themselves, so static members can be inherited. The nearer `describe` overrides the parent's method. `super.describe()` starts lookup on the parent prototype and calls the method with the same shuttle as receiver. That's why it reads the uppercase name.
+
+A derived constructor starts without an initialized `this`. In the usual case, call `super(name)` before touching it. The parent constructs the instance, then the derived fields initialize before the next statement. To complete construction without calling `super()`, a derived constructor must explicitly return an object.
+
+### When fields appear
+
+```js
+class Base {
+  status = 'starting';
+
+  constructor() {
+    console.log(this.status);
+  }
+}
+
+class Ready extends Base {
+  status = 'ready';
+}
+
+const unit = new Ready();
+console.log(unit.status);
+```
+
+<Prediction
+  question="Which pair appears in order?"
+  choices={['ready, ready', 'starting, ready', 'undefined, ready']}
+  answer="starting, ready"
+  why="Base fields initialize before the base constructor body. The derived field replaces status after the parent constructor finishes."
+/>
+
+An explicit public field creates an own, writable, enumerable, configurable data property. Unlike `this.status = 'ready'`, a field declaration won't invoke an inherited setter. This distinction matters when moving initialization out of a constructor.
+
+ES6 introduced class syntax, including `extends` and `super`. Public fields, private fields and arrow fields use later additions to the language.
+
+## What should a Robot expose?
+
+Use the Robot Pen to identify the public operations, the private state and the inherited behavior. We'll focus on those language features here.
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/gOwOvxB"
+  title="Robot classes, private fields and inheritance"
+  tabs="js"
+/>
+
+In this smaller example, each robot owns its battery level. A setter keeps it within range.
+
+```js
+class Robot {
+  static maxCharge = 100;
+  #charge = 0;
+
+  get charge() {
+    return this.#charge;
+  }
+
+  set charge(value) {
+    if (!Number.isFinite(value)) throw new TypeError('Expected a number');
+    this.#charge = Math.max(0, Math.min(value, Robot.maxCharge));
+  }
+}
+
+class Rover extends Robot {
+  report() {
+    return this.charge + '%';
+  }
+}
+
+const rover = new Rover();
+rover.charge = 120;
+console.log(rover.report()); // 100%
+console.log(Rover.maxCharge); // 100
+```
+
+Try setting the charge to 120, then 45, then −10. Compare the requested value with what the rover reports.
+
+<RobotCharge client:load />
+
+The public getter and setter live on `Robot.prototype`. They let the rover read and update the private field through ordinary property syntax. The private name `#charge` is scoped to the declaring class. Writing `this.#charge` directly inside `Rover` would be a syntax error. The inherited getter can read it because the base class initialized that field on the rover.
+
+<Prediction
+  question="What is rover.maxCharge?"
+  choices={['100', 'undefined', 'TypeError']}
+  answer="undefined"
+  why="The static field belongs to Robot. Rover inherits it through the constructor chain, but a rover instance looks along a different chain."
+/>
+
+### Private fields or closures?
+
+The [module pattern counter](../javascript-closures-module-pattern/) keeps a variable in a function's lexical environment. Its returned reader works even when detached. A private field belongs to a particular object. A shared method that reads it needs a receiver carrying that field. Even borrowing the getter with a plain object that has a public `charge` property would fail.
+
+## When is a subclass worth it?
+
+A rover can stand in for a robot wherever the public battery API is expected. That makes inheritance a reasonable choice. A navigation sensor is a component the rover uses. Pass the sensor to the rover and call `sensor.read()`. This **composition** lets you replace the sensor independently of the rover's class.
+
+| Choose               | When                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| Object literal       | You need one object with a known set of values.                                                         |
+| Factory              | You want a plain call, closure-based privacy or flexibility over what gets returned.                    |
+| Constructor function | You're working with an existing prototype API or a codebase that expects function-style initialization. |
+| Class                | You want a named instance type, shared methods and a clear place for initialization and private fields. |
+
+## Takeaways
+
+When translating a constructor to a class, check more than the returned values. Inspect which properties are own, which keys a loop can see and when callbacks get their receiver. If you introduce inheritance, check what the parent can observe before the child finishes initializing.
+
+## References
+
+- MDN on [classes](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes) and [constructors](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/constructor)
+- MDN on [public class fields](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Public_class_fields) and [private elements](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Classes/Private_elements)
+- MDN on [property descriptors](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/getOwnPropertyDescriptor)

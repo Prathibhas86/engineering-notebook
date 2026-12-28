@@ -1,0 +1,30 @@
+.class-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.class-actions button {
+  flex: auto;
+}
+.class-results .experiment-log {
+  max-height: none;
+}
+.class-results .experiment-log > div:nth-child(5) {
+  border-top: 2px solid var(--green);
+}
+.class-actions label {
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  min-width: 0;
+}
+.class-actions input {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: 7px;
+  min-height: 44px;
+  width: 7rem;
+  padding: 0 0.5rem;
+}

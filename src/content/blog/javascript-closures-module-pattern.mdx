@@ -95,7 +95,7 @@ Follow the counter calls in the CodePen’s **JS** panel and compare each value 
 
 ## What can surprise you?
 
-**Can you reach the private names through the object?** Property lookup checks the object and its prototype chain. It doesn't search the lexical environment of the object's methods.
+**Can you reach the private names through the object?** Property lookup checks the object and its [prototype chain](../javascript-prototypes/). It doesn't search the lexical environment of the object's methods.
 
 ```js
 const sample = c();
@@ -122,7 +122,7 @@ export const increment = () => { count += 1; };
 export const value = () => count;
 ```
 
-For independent counters, you can export a factory like `c` instead. Another option is a **private class field**.
+For independent counters, you can export a factory like `c` instead. Another option is a [private class field](../javascript-classes/#private-fields-or-closures).
 
 ```js
 class Counter {

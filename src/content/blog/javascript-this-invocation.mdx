@@ -100,7 +100,7 @@ const archive = new BoundPanel('Archive');
 console.log(archive.label, panel.label); // Archive Inbox
 ```
 
-Construction supplies a fresh instance to this ordinary constructor, ignoring the bound receiver. The original panel stays unchanged. A constructor can explicitly return another object, as the counter factory did in part one.
+Construction supplies a fresh instance to this ordinary constructor, ignoring the bound receiver. The original panel stays unchanged. The [prototype chain](../javascript-prototypes/) determines which methods the new instance can find. A constructor can explicitly return another object, as the counter factory did in part one.
 
 ## Reading an execution context
 
@@ -218,7 +218,7 @@ Keep the bound function if you plan to remove it. Calling `bind` again creates a
 
 ## Choosing a handler in React
 
-In a React class component, bind an ordinary method once in the constructor or use an arrow class field. In a function component, a closure over props is usually enough.
+In a React class component, choose between [binding a method in the constructor and using an arrow class field](../javascript-classes/#try-the-vehicle-experiment). In a function component, a closure over props is usually enough.
 
 ```jsx
 function FolderButton({ folder, onOpen }) {

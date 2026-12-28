@@ -2,7 +2,7 @@
 
 **Partial inventory · 28 December 2026**
 
-Eight Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
+Nine Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
 
 ## Coverage and access
 
@@ -42,6 +42,10 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 | [rNMayEX](https://codepen.io/psoms86/pen/rNMayEX) | Per-instance and shared methods                      |
 | [zYKqYjq](https://codepen.io/psoms86/pen/zYKqYjq) | Constructor initialization versus linking prototypes |
 
+### Class fundamentals
+
+[Part four](src/content/blog/javascript-classes.mdx) revisits [Vehicle binding](https://codepen.io/psoms86/pen/VwKYBRO) from part two and [constructor inheritance](https://codepen.io/psoms86/pen/zYKqYjq) from part three. The ninth distinct Pen, [Robot](https://codepen.io/psoms86/pen/gOwOvxB), introduces private fields and inheritance. Reserve its design patterns for the design series. All three Pen pages returned HTTP 403. The local comparisons use independent examples.
+
 ## Requested JavaScript topics
 
 | Topic                   | Evidence from MWjYqeG                                                                                                                                              | Other Pens |
@@ -66,12 +70,12 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 ### JavaScript Under the Hood
 
-| Part | Scope                                                                                                                             | Status and connections                                                                                             |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Implemented. Leads to part 2 and Factory.                                                                          |
-| 2    | [Understanding this in JavaScript — From Function Invocation to Arrow Functions](src/content/blog/javascript-this-invocation.mdx) | Published. Consolidates invocation, explicit binding, arrows, timers and handlers. Links back to part 1.           |
-| 3    | [Prototypal inheritance](src/content/blog/javascript-prototypes.mdx)                                                              | V6 review. Interactive lookup and shadowing. The Prototype pattern stays in the design series.                     |
-| 4    | Classes and instances                                                                                                             | Reserved. Compare instance fields, shared methods, private state and inheritance. Connect to Factory and Strategy. |
+| Part | Scope                                                                                                                             | Status and connections                                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 1    | [Closures through the module pattern](src/content/blog/javascript-closures-module-pattern.mdx)                                    | Implemented. Leads to part 2 and Factory.                                                                |
+| 2    | [Understanding this in JavaScript — From Function Invocation to Arrow Functions](src/content/blog/javascript-this-invocation.mdx) | Published. Consolidates invocation, explicit binding, arrows, timers and handlers. Links back to part 1. |
+| 3    | [Prototypal inheritance](src/content/blog/javascript-prototypes.mdx)                                                              | Published. Interactive lookup and shadowing. The Prototype pattern stays in the design series.           |
+| 4    | [Classes and instances](src/content/blog/javascript-classes.mdx)                                                                  | Constructor and class comparison, binding, private state and inheritance.                                |
 
 ### JavaScript Design Patterns
 
