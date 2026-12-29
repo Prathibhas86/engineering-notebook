@@ -1,0 +1,208 @@
+---
+title: Understanding JavaScript Iterators and Generators — Controlling When Work Runs
+description: Step through three yields, count the work saved by stopping early and request one page at a time with an async generator.
+pubDate: 2026-12-29T02:14:00Z
+category: JavaScript
+series: JavaScript Runtime and Async Programming
+tags: [iterators, generators, lazy-evaluation, async-iteration]
+draft: false
+---
+
+import IteratorLab from '../../components/IteratorLab';
+import Prediction from '../../components/Prediction.astro';
+import CodePen from '../../components/CodePen.astro';
+
+## How many calls does it take to finish three yields?
+
+Imagine a table with a million rows. The user opens a preview, reads three rows and closes it. Who decided to process the other 999,997?
+
+An iterator lets the consumer ask for one more result. A generator lets the producer pause until that request arrives. There's a small surprise at the boundary between the two.
+
+<Prediction
+  question="A generator yields three times and then reaches the end. How many next() calls does it take to see done: true?"
+  choices={['Two', 'Three', 'Four']}
+  answer="Four"
+  why="The third call pauses at the last yield. The fourth resumes execution and reaches the end of the body."
+/>
+
+## An iterable gives you an iterator
+
+Think of a collection and a cursor. An **iterable** has a `[Symbol.iterator]()` method that supplies an iterator. An **iterator** has a `next()` method that returns a result object. Its `value` carries the result, and `done` tells the consumer whether iteration has finished.
+
+Here's a small iterable that builds a fresh cursor for each pass.
+
+```js
+const tickets = {
+  [Symbol.iterator]() {
+    let id = 1;
+    return {
+      next() {
+        if (id > 3) return { value: undefined, done: true };
+        return { value: id++, done: false };
+      },
+    };
+  },
+};
+
+const cursor = tickets[Symbol.iterator]();
+console.log(cursor.next()); // { value: 1, done: false }
+console.log([...tickets]); // [1, 2, 3]
+console.log(cursor.next()); // { value: 2, done: false }
+```
+
+The spread asks `tickets` for its own iterator. Each `next` method [closes over a separate id](../javascript-closures-module-pattern/). Our cursor only implements `next`, so spreading the cursor itself would throw. An iterator needn't be iterable, and an iterable needn't give you a fresh cursor every time.
+
+## A generator remembers where it stopped
+
+The original experiment uses three yields. Here's the author's updated Pen with visible HTML output.
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/poRmoeM"
+  title="Three yields in a JavaScript generator with HTML output"
+  tabs="js,result"
+/>
+
+The local stepper is a new variation on that three-yield experiment. It adds a running total so we can see what survives a pause.
+
+Calling a generator function declared with `function*` creates a generator object. **The body hasn't run yet.** The object is both an iterator and an iterable. Its `[Symbol.iterator]()` returns itself.
+
+Press **next()** four times. The highlighted line marks where execution is suspended. Then restart, press **next()** once and choose **next(5)**.
+
+<IteratorLab client:load mode="step" />
+
+On the first pass, the values are 1, 2 and 3. Each comes with `done: false`. The fourth result has `value: undefined` and `done: true`. More calls stay done. Restart creates a fresh object.
+
+On the second pass, `yield total` sends 1 **out**. When you resume with `next(5)`, the suspended expression evaluates to 5 **inside** the generator. The assignment to `add` now finishes. The next two yields give 6 and 7. The first `next(value)` ignores its argument because no yield is suspended yet. Starting with `next(99)` still produces 1.
+
+The generator preserves its local bindings and position between calls. Unlike an async function waiting for a promise, a synchronous generator resumes directly in the caller's turn. A long calculation before a yield can still [block the main thread](../javascript-runtime-event-loop/).
+
+## Stopping, failing and cleaning up
+
+Try **return()** while suspended. This counter closes immediately. Try **throw()** instead. The stepper injects an error at the pause and catches it outside the generator. With no matching handler inside, the counter closes.
+
+A generator can also handle the error itself. Here the consumer asks for a replacement reading.
+
+```js
+function* readings() {
+  try {
+    yield 10;
+  } catch (error) {
+    if (error.message !== 'missing') throw error;
+    yield 0;
+  } finally {
+    console.log('released');
+  }
+}
+
+const sensor = readings();
+sensor.next(); // { value: 10, done: false }
+sensor.throw(new Error('missing')); // { value: 0, done: false }
+sensor.return('stop'); // logs released, returns { value: 'stop', done: true }
+```
+
+Breaking out of a `for...of` loop calls the iterator's `return` method if present. That's a useful place for cleanup via `finally`. A yield inside `finally` can pause even a pending return, so keep cleanup straightforward. Simply abandoning a partially read generator doesn't guarantee that cleanup runs.
+
+## Delegating with yield\*
+
+Use `yield*` when another iterable already knows how to produce part of the sequence.
+
+```js
+function* section() {
+  yield* ['intro', 'example'];
+  return 'end';
+}
+
+function* notebook() {
+  const marker = yield* section();
+  yield marker;
+}
+```
+
+<Prediction
+  question="What does [...notebook()] contain?"
+  choices={['intro, example', 'intro, example, end', 'Only end']}
+  answer="intro, example, end"
+  why="The inner return becomes the value of the yield* expression. The outer generator explicitly yields that value."
+/>
+
+Spreading `section()` alone gives just the first two strings. Spread and `for...of` consume yielded values and discard the final return value. Delegation also forwards subsequent inputs and, when supported, early returns and thrown errors to the delegate.
+
+## How much work does the consumer need?
+
+For an array, `values.map(square).slice(0, 3)` computes every square before slicing. A generator can compute one square per request. The lab counts actual multiplications for each approach using the same twelve inputs. It also samples a separate, unbounded sequence of integers.
+
+<IteratorLab client:load mode="work" />
+
+Lazy evaluation defers work until a consumer asks for it. That work can run synchronously, as it does here, or asynchronously, as in the pagination example below.
+
+At three values, both approaches produce 1, 4 and 9. The lazy path skips nine multiplications. At twelve, it skips none. These are operation counts, not timings. Iterator overhead, allocation and how much of the input you consume all affect performance.
+
+### An infinite source needs a stopping rule
+
+```js
+function* integers() {
+  let n = 1;
+  while (true) yield n++;
+}
+
+function take(source, count) {
+  if (!Number.isSafeInteger(count) || count < 0) throw new RangeError();
+  const values = [];
+  if (count === 0) return values;
+  for (const value of source) {
+    values.push(value);
+    if (values.length === count) break;
+  }
+  return values;
+}
+
+console.log(take(integers(), 3)); // [1, 2, 3]
+```
+
+The loop stops without requesting a fourth value. Because `break` closes this generator, use manual `next()` calls instead if you intend to resume the same cursor later. Never spread the entire infinite sequence into an array. For very long exact integer sequences, JavaScript numbers eventually lose precision, so consider BigInt.
+
+## One page at a time
+
+A synchronous iterator returns a result immediately. An async iterable supplies an iterator through `Symbol.asyncIterator`. Its `next()` returns a [promise for an iteration result](../javascript-promises/). An `async function*` lets us await data inside the producer and yield each page when it's ready.
+
+```js
+async function* pages(read) {
+  for (let page = 1; page <= 3; page++) {
+    const rows = await read(page);
+    yield rows;
+  }
+}
+
+async function preview(read) {
+  for await (const rows of pages(read)) {
+    console.log(rows);
+    break;
+  }
+}
+```
+
+The preview reads one page. The local lab uses three mock pages with two rows each and a simulated 500 ms delay. No external request is made. Try stopping after one page, then restart and read all three.
+
+<IteratorLab client:load mode="pages" />
+
+After page three, **Check completion** advances past the last yield without reading page four. Restart discards any pending result. In a real client, stopping iteration won't automatically cancel a fetch already in progress. Pass an [AbortSignal to the request](../javascript-polling/) when you need that behavior.
+
+### Which loop should I use?
+
+- Use `for...of` for synchronous iterables. It won't automatically await promises yielded by a synchronous iterator.
+- Use `for await...of` inside an async function or at module top level for asynchronous sources. It also accepts synchronous iterables and awaits their values. A plain async generator object lacks the synchronous iterator method required by `for...of`.
+- Handle failures around the loop with `try/catch`. If `read` rejects here, the pending advance rejects and the uncaught error closes the generator. Use `finally` in the producer to release resources it owns.
+
+## Where this helps
+
+For a **paginated table**, keep the server's continuation cursor in the generator and stop when the server omits the next cursor. For **streaming text**, decode chunks incrementally and retain an incomplete line across chunks. For a **large export**, transform one batch at a time and await the writer before requesting another. Collecting every batch into one final array gives up much of the memory benefit.
+
+A generator can't force an upstream system to stop buffering, and sequential page reads can leave capacity unused. For a small list you always need in full, an array is often simpler.
+
+Across this series we've asked when JavaScript gets a turn, when asynchronous work finishes and who owns a repeating request. Iteration adds one last question. Does the consumer actually need another result?
+
+## References
+
+- [MDN · Iteration protocols](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols)
+- [MDN · Generator objects](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Generator)
+- [MDN · for await...of](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of)

@@ -101,19 +101,19 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 ## JavaScript Runtime and Async Programming
 
-**Series 3 · Three published · One planned · Pen source review pending**
+**Series 3 · Four published · Series complete · Pen source review pending**
 
 The [article on this](src/content/blog/javascript-this-invocation.mdx#predict-the-callback-output) already compares regular and arrow timer callbacks. The [closures article](src/content/blog/javascript-closures-module-pattern.mdx#where-to-use-this-pattern) mentions retaining a debounce timer ID. Build on those examples to explain scheduling, coordination, cancellation and demand-driven execution. Keep the examples in a browser context and label any host-specific behavior.
 
 ### Experiment mapping
 
-All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The author subsequently identified the two V12 experiments and confirmed visible HTML output. The author also confirmed three updated V13 Pens. Source and rendered results remain independently unverified. The order of the links carries no topic information.
+All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The author subsequently identified the two V12 experiments and confirmed visible HTML output. The author also confirmed three updated V13 Pens and the enhanced three-yield generator Pen for V14. Source and rendered results remain independently unverified. The order of the links carries no topic information.
 
 | Original experiment                               | Source status                                 | Primary article     |
 | ------------------------------------------------- | --------------------------------------------- | ------------------- |
 | [mdRZpRQ](https://codepen.io/psoms86/pen/mdRZpRQ) | Author · Nested Promise All                   | V12 · Server groups |
 | [oNBrGwr](https://codepen.io/psoms86/pen/oNBrGwr) | Author · Promise All for Map                  | V12 · Products      |
-| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | HTTP 403                                      | Pending JavaScript  |
+| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | Author · Three-yield generator                | V14                 |
 | [ZEeeaGy](https://codepen.io/psoms86/pen/ZEeeaGy) | Author · Polling Widget React                 | V13                 |
 | [poeeLPw](https://codepen.io/psoms86/pen/poeeLPw) | Author · Auto Register Event with setInterval | V13                 |
 | [ZEeLXXL](https://codepen.io/psoms86/pen/ZEeLXXL) | Author · Grid Table from Fetch                | V13                 |
@@ -154,10 +154,12 @@ Three updated Pens use JavaScript and Result tabs. Independent local examples co
 - **Visualization:** Compare timed polls with Stop and Unsubscribe. Simulate abort, failures and stale results separately. Trace fixed jitter samples in a retry planner.
 - **References:** [Interval scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval) and [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController).
 
-#### 4. V14 · Iterators and Generators — Controlling When Work Runs
+#### 4. V14 · [Understanding JavaScript Iterators and Generators — Controlling When Work Runs](src/content/blog/javascript-iterators-generators.mdx)
+
+Series finale. The original Pen uses JavaScript and Result tabs. The independent native generator stepper, bounded integer sample, eager and lazy work comparison and simulated async pagination share visible HTML output.
 
 - **Question:** How can a consumer request just one more result and stop early?
-- **Coverage gap:** Distinguish iterable and iterator protocols, `Symbol.iterator`, `next()`, `value`, `done`, generator suspension, `yield`, completion and early cleanup. Connect async generators and `for await...of` to paginated requests.
+- **Coverage:** Distinguish iterable and iterator protocols, `Symbol.iterator`, `next()`, `value`, `done`, generator suspension, `yield`, completion and early cleanup. Connect async generators and `for await...of` to paginated requests.
 - **Accuracy checks:** Calling a generator function creates an iterator. Its body starts on the first advance. Check for confusion between yielded values and the final return value, automatically restarting an exhausted iterator, or assuming a synchronous generator is asynchronous. Check cleanup when iteration ends early.
 - **Visualization:** Step through a generator with Next, Return and Restart. Show the suspended line, local state and each result object. Compare with a paginated async generator that requests the next page only when needed.
 - **References:** [Iterators and generators](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators) and [for await...of](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of).
