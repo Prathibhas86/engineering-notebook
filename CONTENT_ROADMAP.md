@@ -101,22 +101,22 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 ## JavaScript Runtime and Async Programming
 
-**Series 3 · One article approved for publication · Three planned · Pen source review pending**
+**Series 3 · Two published · Two planned · Pen source review pending**
 
 The [article on this](src/content/blog/javascript-this-invocation.mdx#predict-the-callback-output) already compares regular and arrow timer callbacks. The [closures article](src/content/blog/javascript-closures-module-pattern.mdx#where-to-use-this-pattern) mentions retaining a debounce timer ID. Build on those examples to explain scheduling, coordination, cancellation and demand-driven execution. Keep the examples in a browser context and label any host-specific behavior.
 
 ### Experiment mapping
 
-All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The titles, implementations, observed outputs and article assignments are unverified. The order of the links carries no topic information.
+All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The author subsequently identified the two V12 experiments and confirmed visible HTML output. Source and rendered results remain independently unverified. The order of the links carries no topic information.
 
-| Original experiment                               | Source status | Primary article    |
-| ------------------------------------------------- | ------------- | ------------------ |
-| [mdRZpRQ](https://codepen.io/psoms86/pen/mdRZpRQ) | HTTP 403      | Pending JavaScript |
-| [oNBrGwr](https://codepen.io/psoms86/pen/oNBrGwr) | HTTP 403      | Pending JavaScript |
-| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | HTTP 403      | Pending JavaScript |
-| [ZEeeaGy](https://codepen.io/psoms86/pen/ZEeeaGy) | HTTP 403      | Pending JavaScript |
-| [poeeLPw](https://codepen.io/psoms86/pen/poeeLPw) | HTTP 403      | Pending JavaScript |
-| [ZEeLXXL](https://codepen.io/psoms86/pen/ZEeLXXL) | HTTP 403      | Pending JavaScript |
+| Original experiment                               | Source status                | Primary article     |
+| ------------------------------------------------- | ---------------------------- | ------------------- |
+| [mdRZpRQ](https://codepen.io/psoms86/pen/mdRZpRQ) | Author · Nested Promise All  | V12 · Server groups |
+| [oNBrGwr](https://codepen.io/psoms86/pen/oNBrGwr) | Author · Promise All for Map | V12 · Products      |
+| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | HTTP 403                     | Pending JavaScript  |
+| [ZEeeaGy](https://codepen.io/psoms86/pen/ZEeeaGy) | HTTP 403                     | Pending JavaScript  |
+| [poeeLPw](https://codepen.io/psoms86/pen/poeeLPw) | HTTP 403                     | Pending JavaScript  |
+| [ZEeLXXL](https://codepen.io/psoms86/pen/ZEeLXXL) | HTTP 403                     | Pending JavaScript  |
 
 Once the JavaScript is supplied, compare each Pen's predicted and observed output. Assign it by the question it answers. A timer used to illustrate log order belongs in part 1, while a timer used to repeat requests belongs in part 3. Cross-link secondary concepts and consolidate duplicates. Record any inaccurate comment or assumption alongside the exact expression, observed result and a separately labeled correction.
 
@@ -126,7 +126,7 @@ The gaps below refer to the seven articles published before V11. The accuracy ch
 
 #### 1. [Understanding the JavaScript Runtime — Execution Contexts, Call Stack and Event Loop](src/content/blog/javascript-runtime-event-loop.mdx)
 
-V11 approved for publication. The six new examples are deterministic browser traces, independent of the unverified Pens. The [trace model](src/lib/event-loop.ts) and [React player](src/components/EventLoopSimulator.tsx) cover synchronous calls, nested calls, zero-delay timers, promise reactions, nested microtasks and async resumption. See [automated tests](tests/event-loop.test.mjs).
+V11 published. The six new examples are deterministic browser traces, independent of the unverified Pens. The [trace model](src/lib/event-loop.ts) and [React player](src/components/EventLoopSimulator.tsx) cover synchronous calls, nested calls, zero-delay timers, promise reactions, nested microtasks and async resumption. See [automated tests](tests/event-loop.test.mjs).
 
 - **Question:** Why can a callback scheduled first print last?
 - **Coverage gap:** Trace nested calls and returns, lexical environments, the call stack, browser tasks, microtask checkpoints and rendering opportunities. Revisit the timer example with a promise reaction added.
@@ -134,7 +134,9 @@ V11 approved for publication. The six new examples are deterministic browser tra
 - **Visualization:** Step through a short script with synchronized stack, pending timers, runnable tasks, microtasks and output. Ask readers to predict the next log. Distinguish guaranteed order from browser-dependent timing.
 - **References:** [Execution model](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model) and [microtask guide](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide).
 
-#### 2. V12 · Promises, Async/Await and Concurrent Execution
+#### 2. V12 · [Understanding JavaScript Promises — From Async/Await to Concurrent Execution](src/content/blog/javascript-promises.mdx)
+
+The two updated Pens use JavaScript and Result tabs. Historical reconstructions are separate from the embeds. The local labs model adoption, product schedules, premature group resolution, flat and nested results and all four combinators.
 
 - **Question:** When do two independent requests start, and when can the UI use their results?
 - **Coverage gap:** Promise settlement, chaining and returned values, rejection propagation, awaiting dependencies, starting independent work together, and choosing between `Promise.all` and `Promise.allSettled`.

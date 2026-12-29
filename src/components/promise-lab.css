@@ -1,0 +1,80 @@
+.promise-lab {
+  padding: clamp(12px, 2vw, 20px);
+  margin: 1.5rem 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pl-actions,
+.pl-path {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pl-path span,
+.promise-lab button {
+  border-radius: 7px;
+  padding: 7px;
+  background: var(--mint);
+  color: var(--ink);
+}
+.pl-path [aria-current] {
+  background: var(--green);
+  color: var(--bg);
+  font-weight: bold;
+}
+.promise-lab button {
+  min-height: 44px;
+  border: 1px solid var(--muted);
+  font: inherit;
+  justify-self: start;
+}
+.promise-lab button:disabled {
+  background: var(--paper);
+  color: var(--muted);
+  cursor: default;
+}
+.pl-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 12px;
+}
+.pl-fields label {
+  display: block;
+  min-height: 44px;
+}
+.pl-fields input {
+  accent-color: var(--green);
+}
+.pl-fields input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+}
+.pl-row {
+  display: grid;
+  grid-template-columns: 18px 1fr 70px;
+  gap: 8px;
+  align-items: center;
+  margin: 5px 0;
+}
+.pl-row span {
+  background: var(--mint);
+}
+.pl-row i {
+  display: block;
+  background: var(--green);
+  height: 12px;
+  border-radius: 3px;
+}
+.promise-lab .experiment {
+  margin: 0;
+}
