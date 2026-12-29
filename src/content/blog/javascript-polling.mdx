@@ -1,0 +1,234 @@
+---
+title: Beyond Async/Await — Timers, Polling, Subscriptions and Request Cancellation
+description: See why a two-second poll can overlap a three-second request, then stop stale responses, clean up React effects and retry safely.
+pubDate: 2026-12-29T02:01:00Z
+category: JavaScript
+series: JavaScript Runtime and Async Programming
+tags: [polling, timers, subscriptions, fetch, react, cancellation]
+draft: false
+---
+
+import PollingLab from '../../components/PollingLab';
+import Prediction from '../../components/Prediction.astro';
+import CodePen from '../../components/CodePen.astro';
+
+## What does Stop actually stop?
+
+A dashboard refreshes every two seconds. A request takes three. You press Stop just after the second request starts. A moment later the table changes. Did Stop fail?
+
+It depends on what you stopped. A timer decides **when to start work**. A subscription decides **who receives updates**. A request has its own lifetime. And the view still needs to decide **which result belongs on screen**.
+
+The three embedded Pens are the author's updated experiments. The snippets and local labs below are new examples built around their original questions. The failure cases illustrate earlier design risks without claiming to reproduce the historical source. All local data and timings are simulated.
+
+## When a tick outruns a request
+
+`setTimeout` schedules one callback. `setInterval` repeats until cleared. A delay is a scheduling threshold. Busy JavaScript, browser throttling and other tasks can push execution later, as we saw in the [event loop article](../javascript-runtime-event-loop/).
+
+Imagine that `refresh` returns a promise and `report` displays an error.
+
+```js
+const timer = setInterval(async () => {
+  try {
+    await refresh();
+  } catch (error) {
+    report(error);
+  }
+}, 2000);
+```
+
+The callback suspends at `await`. The interval ignores its returned promise and keeps scheduling ticks. The requests can overlap even though the callbacks run on one thread. A synchronous try/catch around the registration wouldn't catch a failure in that later callback.
+
+<Prediction
+  question="At two seconds a tick starts a three-second request. At four seconds another tick starts one. You immediately call clearInterval(timer). How many requests can still finish?"
+  choices={['None', 'One', 'Two']}
+  answer="Two"
+  why="Clearing the interval prevents future ticks. The existing requests can still finish at five and seven seconds."
+/>
+
+### Compare the schedules
+
+For a fair comparison both simulated loops make an **immediate first call** at zero. The bars show the planned spans on the same scale. One simulated second takes half a second during playback. Each loop starts at most four requests.
+
+<PollingLab client:load mode="poll" />
+
+With the defaults, the interval starts at 0, 2, 4 and 6 seconds. The other loop waits for completion and then waits two more seconds. Its starts are 0, 5, 10 and 15. That buys us one in-flight request per loop at the cost of a slower refresh rate.
+
+- Press **Stop** during a request. Planned starts disappear from the schedule of work, but active requests still deliver results.
+- Start again and **Unsubscribe**. The producer keeps working while the listener stops receiving results.
+- **Reset** discards the simulation. Change the gap or duration to try another schedule.
+
+## One result or a stream of updates?
+
+A [promise settles once](../javascript-promises/). Attaching another handler observes the same outcome. A subscription can deliver many values to one callback. Here's a small timer-backed subscription.
+
+```js
+function subscribe(onValue, period) {
+  let count = 0;
+  const timer = setInterval(() => onValue(++count), period);
+  return () => clearInterval(timer);
+}
+
+const unsubscribe = subscribe(console.log, 1000);
+// Call unsubscribe() when the view closes.
+```
+
+Here the listener owns the timer, so unsubscribing shuts it down. In the lab the two producers are independent of the listener. A shared feed might have other listeners who still need updates.
+
+**Updated Pen · Auto Register Event with setInterval**
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/poeeLPw"
+  title="Auto Register Event with setInterval"
+  tabs="js,result"
+/>
+
+## A polling loop owned by a React effect
+
+Suppose a widget receives a URL and a polling gap. We want an immediate refresh, another attempt after each completion and a clean exit when the widget closes. First, separate reading the response from scheduling the next request.
+
+```js
+async function readRows(url, signal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
+```
+
+A network failure can reject `fetch`. An HTTP 404 or 503 usually fulfills it with a `Response`. Check `ok` for a 2xx status before treating the body as success. Reading JSON is another asynchronous step and malformed JSON can reject it. This helper assumes the endpoint returns a JSON body.
+
+The following hook uses that helper. The fixed cadence assumes a periodic status feed. A production client should stop or slow down on persistent errors.
+
+```jsx
+function useRows(url, gap) {
+  const [view, setView] = useState({ state: 'loading' });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer;
+
+    async function poll() {
+      try {
+        const rows = await readRows(url, signal);
+        if (!signal.aborted) setView({ state: 'success', rows });
+      } catch (error) {
+        if (!signal.aborted) setView({ state: 'error', error });
+      } finally {
+        if (!signal.aborted) timer = setTimeout(poll, gap);
+      }
+    }
+
+    setView({ state: 'loading' });
+    void poll();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [url, gap]);
+
+  return view;
+}
+```
+
+The next timeout is created **after settlement**, even on failure. Cleanup clears a waiting timer and signals any active fetch. The guard in `finally` keeps a late completion from restarting a stopped loop.
+
+React runs cleanup before setting up the effect again with changed dependencies and when the component unmounts. Development Strict Mode can run an extra setup and cleanup cycle. Give each setup a fresh controller because an aborted signal stays aborted.
+
+Keep the effect callback synchronous. React expects a cleanup function or `undefined`. An async callback always returns a promise, so put the async work inside the effect.
+
+A callback closes over the values from the render that created it. Omit `url` from the dependencies and you can keep fetching the previous table. For a counter based on its previous value, use `setCount(n => n + 1)` instead of repeatedly using a captured count.
+
+**Updated Pen · Polling Widget React**
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/ZEeeaGy"
+  title="Polling Widget React"
+  tabs="js,result"
+/>
+
+## Which response belongs in the grid?
+
+Try **Send request** with a success, an HTTP error and a network failure. Try **Cancel** while loading. The local mock listens to a real `AbortSignal` and clears its pending timer on abort. It models the outcome after the HTTP check above.
+
+**Run race** uses a separate preset. Two successful requests start back to back. Old takes two seconds and New takes half a second. Compare the two displays after each arrival.
+
+<PollingLab client:load mode="requests" />
+
+<Prediction
+  question="New arrives first. After both requests finish, what do the unguarded and latest-only views show?"
+  choices={[
+    'Both show New',
+    'Unguarded shows Old, latest shows New',
+    'Both show Old',
+  ]}
+  answer="Unguarded shows Old, latest shows New"
+  why="The unguarded view accepts the last arrival. The guarded view checks which request started most recently."
+/>
+
+Assign the ID **before** waiting. Keep the counter local to one grid and check it on both success and failure.
+
+```js
+function createLoader(render) {
+  let latest = 0;
+  return async function load(url, signal) {
+    const id = ++latest;
+    render({ state: 'loading' });
+    try {
+      const rows = await readRows(url, signal);
+      if (id === latest && !signal.aborted) render({ state: 'success', rows });
+    } catch (error) {
+      if (id === latest && !signal.aborted) render({ state: 'error', error });
+    }
+  };
+}
+```
+
+Create the loader once per grid. When replacing a search, abort its old controller and pass a fresh signal to the next call. For an explicit Cancel with no replacement, have the cancel handler switch the view to idle. Ignoring stale results protects the display. Aborting can save client resources, but the server may already be processing the request.
+
+**Updated Pen · Grid Table from Fetch**
+
+<CodePen
+  url="https://codepen.io/psoms86/pen/ZEeLXXL"
+  title="Grid Table from Fetch"
+  tabs="js,result"
+/>
+
+## Should we try again?
+
+A temporary network outage or a 503 may merit another attempt. A malformed request usually needs a fix. Respect `Retry-After` when supplied, particularly for 429 or 503. Never automatically retry an intentional abort.
+
+Ask whether repeating the operation is safe. An operation is idempotent when repeating the same request has the same intended effect on the server as making it once. A grid GET is idempotent even if the returned rows change. A payment POST might have succeeded even if its response vanished. Retrying can charge twice unless the service supports a mechanism such as an idempotency key reused across attempts.
+
+For retry number `n` starting at zero, double the ceiling until it reaches eight seconds. Full jitter chooses a random wait below that ceiling so clients are less likely to retry together.
+
+```js
+const ceiling = Math.min(8000, baseMs * 2 ** n);
+const waitMs = Math.floor(Math.random() * ceiling);
+```
+
+The planner substitutes fixed samples of 50%, 75%, 25% and 62.5% for randomness. Each bar shows the actual delay on an eight-second scale. Try five failures to exhaust the budget. A growing ceiling doesn't guarantee a growing wait.
+
+<PollingLab client:load mode="retry" />
+
+Keep one scheduler in charge. While retrying, pause normal polling. On cleanup, clear a pending backoff timer just as you would a normal poll. Bound both attempts and total waiting time.
+
+## Do we need a request at all?
+
+Skip work when the view is hidden or nobody is listening. Share in-flight reads for the same resource, reuse fresh cached results and consider a conditional GET with an ETag for unchanged data. A 304 requires reusing cached data rather than parsing a fresh JSON body. We'll cover debouncing and throttling in the Frontend Performance series.
+
+| Approach           | Good fit                                                 | Cost to consider                                                     |
+| ------------------ | -------------------------------------------------------- | -------------------------------------------------------------------- |
+| Polling            | A dashboard that tolerates stale data                    | Empty checks and refresh latency                                     |
+| Long polling       | The server can hold a request until an update or timeout | Reconnect after each response and manage timeouts                    |
+| Server-Sent Events | A stream of text updates from server to browser          | A persistent HTTP connection and a separate path for client commands |
+| WebSockets         | Frequent two-way messages, such as collaborative edits   | Connection recovery, flow control and message coordination           |
+
+The next time a stopped widget updates, trace four decisions separately. Who schedules the next request? Who listens? Who can abort pending work? Which response is still relevant?
+
+## References
+
+- [MDN on interval scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval)
+- [React on effect setup and cleanup](https://react.dev/reference/react/useEffect)
+- [MDN on Fetch and cancellation](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)

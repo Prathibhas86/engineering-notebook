@@ -101,22 +101,22 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 
 ## JavaScript Runtime and Async Programming
 
-**Series 3 · Two published · Two planned · Pen source review pending**
+**Series 3 · Three published · One planned · Pen source review pending**
 
 The [article on this](src/content/blog/javascript-this-invocation.mdx#predict-the-callback-output) already compares regular and arrow timer callbacks. The [closures article](src/content/blog/javascript-closures-module-pattern.mdx#where-to-use-this-pattern) mentions retaining a debounce timer ID. Build on those examples to explain scheduling, coordination, cancellation and demand-driven execution. Keep the examples in a browser context and label any host-specific behavior.
 
 ### Experiment mapping
 
-All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The author subsequently identified the two V12 experiments and confirmed visible HTML output. Source and rendered results remain independently unverified. The order of the links carries no topic information.
+All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The author subsequently identified the two V12 experiments and confirmed visible HTML output. The author also confirmed three updated V13 Pens. Source and rendered results remain independently unverified. The order of the links carries no topic information.
 
-| Original experiment                               | Source status                | Primary article     |
-| ------------------------------------------------- | ---------------------------- | ------------------- |
-| [mdRZpRQ](https://codepen.io/psoms86/pen/mdRZpRQ) | Author · Nested Promise All  | V12 · Server groups |
-| [oNBrGwr](https://codepen.io/psoms86/pen/oNBrGwr) | Author · Promise All for Map | V12 · Products      |
-| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | HTTP 403                     | Pending JavaScript  |
-| [ZEeeaGy](https://codepen.io/psoms86/pen/ZEeeaGy) | HTTP 403                     | Pending JavaScript  |
-| [poeeLPw](https://codepen.io/psoms86/pen/poeeLPw) | HTTP 403                     | Pending JavaScript  |
-| [ZEeLXXL](https://codepen.io/psoms86/pen/ZEeLXXL) | HTTP 403                     | Pending JavaScript  |
+| Original experiment                               | Source status                                 | Primary article     |
+| ------------------------------------------------- | --------------------------------------------- | ------------------- |
+| [mdRZpRQ](https://codepen.io/psoms86/pen/mdRZpRQ) | Author · Nested Promise All                   | V12 · Server groups |
+| [oNBrGwr](https://codepen.io/psoms86/pen/oNBrGwr) | Author · Promise All for Map                  | V12 · Products      |
+| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | HTTP 403                                      | Pending JavaScript  |
+| [ZEeeaGy](https://codepen.io/psoms86/pen/ZEeeaGy) | Author · Polling Widget React                 | V13                 |
+| [poeeLPw](https://codepen.io/psoms86/pen/poeeLPw) | Author · Auto Register Event with setInterval | V13                 |
+| [ZEeLXXL](https://codepen.io/psoms86/pen/ZEeLXXL) | Author · Grid Table from Fetch                | V13                 |
 
 Once the JavaScript is supplied, compare each Pen's predicted and observed output. Assign it by the question it answers. A timer used to illustrate log order belongs in part 1, while a timer used to repeat requests belongs in part 3. Cross-link secondary concepts and consolidate duplicates. Record any inaccurate comment or assumption alongside the exact expression, observed result and a separately labeled correction.
 
@@ -144,12 +144,14 @@ The two updated Pens use JavaScript and Result tabs. Historical reconstructions 
 - **Visualization:** Compare sequential awaits and concurrent starts on a timeline. Let readers change simulated durations and reject one operation. Show start times, settlement order, the aggregate result and any work still running.
 - **References:** [await](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await) and [Promise.all](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all).
 
-#### 3. V13 · Timers, Polling and Asynchronous Error Handling
+#### 3. V13 · [Beyond Async/Await — Timers, Polling, Subscriptions and Request Cancellation](src/content/blog/javascript-polling.mdx)
+
+Three updated Pens use JavaScript and Result tabs. Independent local examples cover subscription cleanup, polling schedules, cancellation, latest-request-wins and bounded retries. Detailed debouncing and throttling belong in Frontend Performance.
 
 - **Question:** What happens when a request takes longer than the polling interval?
 - **Coverage gap:** Compare fixed intervals with scheduling the next timeout after settlement. Cover overlapping requests, stale responses, bounded retries, backoff, cancellation and cleanup when a view closes.
 - **Accuracy checks:** Verify that the interval callback does not assume the previous promise has settled. An outer synchronous `try/catch` around timer registration cannot catch a later callback exception. Handle promise rejection where the work is awaited. Clearing a timer leaves in-flight work running unless it is separately cancelled. Guard against rescheduling after Stop.
-- **Visualization:** Use a controllable clock with slow responses, failures and Stop. Display active request count, retry delay and the last accepted response. Test stopping during a request and during backoff.
+- **Visualization:** Compare timed polls with Stop and Unsubscribe. Simulate abort, failures and stale results separately. Trace fixed jitter samples in a retry planner.
 - **References:** [Interval scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval) and [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController).
 
 #### 4. V14 · Iterators and Generators — Controlling When Work Runs
