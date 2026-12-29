@@ -1,10 +1,18 @@
 ---
-title: Understanding JavaScript Prototypes — How Inheritance Really Works
+title: Understanding JavaScript Prototypes and Inheritance
 description: Trace a property through its prototype chain, override a default and see why two instances can share a method without sharing their state.
 pubDate: 2026-12-28T15:00:00Z
 category: JavaScript
 series: JavaScript Under the Hood
 tags: [prototypes, inheritance, constructors]
+summary:
+  - 'Property lookup starts on the object and follows its prototype chain.'
+  - 'An own property can hide an inherited one. Deleting the override reveals the current inherited value.'
+  - 'Object.create(parent) creates a new object linked to parent. By contrast, new Object(parent) returns parent when parent is an object.'
+  - 'Calling a parent constructor initializes state. Linking prototypes separately enables inherited methods.'
+  - 'Share methods on the prototype and give each instance its own mutable data.'
+experiments:
+  try-property-lookup: Property lookup
 draft: false
 ---
 
@@ -20,7 +28,7 @@ JavaScript lets an object delegate a property lookup to another object, its **pr
 
 ## One object or two?
 
-All three Pens show the console output as HTML in **Result**. Follow the code in **JS** alongside it. In this first experiment, ask whether you have two distinct objects.
+The three original Pens display logged values in Result. The local examples below show the corrections. In the first Pen, check whether the two names refer to distinct objects.
 
 <CodePen
   url="https://codepen.io/psoms86/pen/MWjYXeM"
@@ -50,7 +58,7 @@ console.log('color' in note); // true
 console.log(Object.hasOwn(note, 'color')); // false
 ```
 
-The first check includes inherited properties. The second checks only the note.
+The `in` check includes inherited properties. `Object.hasOwn` checks only the note.
 
 ## Under the hood
 
@@ -68,9 +76,11 @@ Try `Object.create(null)` if you want an object with no inherited properties. It
 
 ## Trace the lookup
 
-The arrows show the prototype links. The highlighted row shows where the search stops. At first, `note` has no color of its own, so the search stops at `defaults`.
+Follow the arrows to the highlighted owner. Initially, `note` has no color of its own, so lookup stops at `defaults`.
 
-<PrototypePlayground client:load />
+<div id="try-property-lookup" tabindex="-1">
+  <PrototypePlayground client:load />
+</div>
 
 1. **Set note to red.** Assigning to this writable inherited property creates an own property on the note. It now **shadows** the default.
 2. **Change the default to green.** The note stays red because the lookup stops before it reaches the default.
@@ -209,13 +219,13 @@ If tags belong to individual notes, initialize `this.tags = []` inside the const
 
 ## Choosing what to share
 
-For a note editor, a shared formatting method makes sense. A user-specific draft belongs on the instance. A default color can live on the prototype if changing it should affect existing notes that haven't chosen a color.
+Share a formatting method, but keep each user's draft on the instance. Put a default color on the prototype only if a change should reach existing notes without an override.
 
-When a value surprises you, check `Object.hasOwn` first. Then walk the chain with `Object.getPrototypeOf` until you find the owner. For a method, also check which object received the call.
+To debug a lookup, use `Object.hasOwn` at each step through `Object.getPrototypeOf`. For methods, also check [which object received the call](../javascript-this-invocation/).
 
 ## Next up: ES6 classes
 
-A method declared in an ES6 class body normally lives on the class's prototype. In [part four on JavaScript classes](../javascript-classes/) we'll follow that same lookup through `class`, `extends` and `super`.
+[JavaScript classes](../javascript-classes/) use this same lookup for methods declared on the prototype. Follow it through `extends` and `super`.
 
 ## References
 

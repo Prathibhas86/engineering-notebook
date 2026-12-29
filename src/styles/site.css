@@ -427,3 +427,39 @@ code {
     600 16px/1.6 Arial,
     sans-serif;
 }
+.prose .contents {
+  font:
+    1rem/1.6 Arial,
+    sans-serif;
+}
+
+.prose .contents nav,
+.prose .series-links {
+  margin: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.prose .contents nav {
+  padding-bottom: 1rem;
+}
+.prose .contents a {
+  padding: 0.2rem 0;
+}
+.prose .series-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.2rem;
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.series-links span {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: bold;
+}
+.prose [id^='try-'] {
+  scroll-margin-top: 1rem;
+}

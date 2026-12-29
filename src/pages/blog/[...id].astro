@@ -1,24 +1,43 @@
 ---
+import ArticleSummary from '../../components/ArticleSummary.astro';
 import Layout from '../../components/Layout.astro';
 import { published, url, date } from '../../posts';
 import { slug } from '../../categories';
 import { render, type CollectionEntry } from 'astro:content';
 export async function getStaticPaths() {
-  return (await published()).map((post) => ({
-    params: { id: post.id },
-    props: { post },
-  }));
+  const posts = await published();
+  return posts.map((post) => {
+    const parts = post.data.series
+      ? posts.filter((p) => p.data.series === post.data.series).reverse()
+      : [];
+    const index = parts.indexOf(post);
+    const link = (p?: CollectionEntry<'blog'>) =>
+      p && { title: p.data.title, href: url('blog/' + p.id + '/') };
+    return {
+      params: { id: post.id },
+      props: {
+        post,
+        previous: link(parts[index - 1]),
+        next: link(parts[index + 1]),
+      },
+    };
+  });
 }
 interface Props {
+  previous?: { title: string; href: string };
+  next?: { title: string; href: string };
   post: CollectionEntry<'blog'>;
 }
-const { post } = Astro.props;
+const { post, previous, next } = Astro.props;
 const d = post.data;
 const { Content, headings } = await render(post);
-const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const toc = headings.filter((h) => h.depth === 2);
 const minutes = Math.max(
   1,
-  Math.ceil((post.body || '').trim().split(/\s+/).length / 200),
+  Math.ceil(
+    [post.body, ...(d.summary ?? [])].join(' ').trim().split(/\s+/).length /
+      200,
+  ),
 );
 ---
 
@@ -37,21 +56,37 @@ const minutes = Math.max(
         <span>#{tag} </span>
       ))}
     </div>
+    {d.summary && (
+      <ArticleSummary items={d.summary} experiments={d.experiments} />
+    )}
     {toc.length > 0 && (
-      <nav aria-label="Table of contents">
-        <strong>On this page</strong>
-        {toc.map((h) => (
-          <a
-            style={h.depth === 3 ? 'padding-left:1em' : ''}
-            href={'#' + h.slug}
-          >
-            {h.text}
-          </a>
-        ))}
-      </nav>
+      <details class="contents">
+        <summary>On this page</summary>
+        <nav aria-label="Table of contents">
+          {toc.map((h) => (
+            <a href={'#' + h.slug}>{h.text}</a>
+          ))}
+        </nav>
+      </details>
     )}
     <Content />
     {d.codepenUrl && <a href={d.codepenUrl}>Open in CodePen ↗</a>}
+    {(previous || next) && (
+      <nav class="series-links" aria-label="Articles in this series">
+        {previous && (
+          <a rel="prev" href={previous.href}>
+            <span>← Previous in series</span>
+            {previous.title}
+          </a>
+        )}
+        {next && (
+          <a rel="next" href={next.href}>
+            <span>Next in series →</span>
+            {next.title}
+          </a>
+        )}
+      </nav>
+    )}
   </article>
 </Layout>
 <script>

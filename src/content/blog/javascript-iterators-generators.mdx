@@ -1,10 +1,20 @@
 ---
-title: Understanding JavaScript Iterators and Generators — Controlling When Work Runs
+title: Controlling When Work Runs with JavaScript Iterators and Generators
 description: Step through three yields, count the work saved by stopping early and request one page at a time with an async generator.
 pubDate: 2026-12-29T02:14:00Z
 category: JavaScript
 series: JavaScript Runtime and Async Programming
 tags: [iterators, generators, lazy-evaluation, async-iteration]
+summary:
+  - 'An iterable supplies an iterator. Each next() asks for one result.'
+  - 'Calling a generator function creates a cursor. The first next() starts the body and ignores its argument.'
+  - 'Each yield suspends execution with done set to false. A later next(value) sends input back.'
+  - 'Stopping early can skip work. A lazy generator can still run synchronously.'
+  - 'An async generator lets a consumer await one page at a time and stop before requesting another.'
+experiments:
+  try-generator-stepper: Generator stepper
+  try-lazy-evaluation: Lazy evaluation
+  try-async-pagination: Async pagination
 draft: false
 ---
 
@@ -54,7 +64,7 @@ The spread asks `tickets` for its own iterator. Each `next` method [closes over 
 
 ## A generator remembers where it stopped
 
-The original experiment uses three yields. Here's the author's updated Pen with visible HTML output.
+The original three-yield experiment now displays its output in HTML.
 
 <CodePen
   url="https://codepen.io/psoms86/pen/poRmoeM"
@@ -62,19 +72,21 @@ The original experiment uses three yields. Here's the author's updated Pen with 
   tabs="js,result"
 />
 
-The local stepper is a new variation on that three-yield experiment. It adds a running total so we can see what survives a pause.
+The new stepper adds a running total to make the saved state visible.
 
 Calling a generator function declared with `function*` creates a generator object. **The body hasn't run yet.** The object is both an iterator and an iterable. Its `[Symbol.iterator]()` returns itself.
 
 Press **next()** four times. The highlighted line marks where execution is suspended. Then restart, press **next()** once and choose **next(5)**.
 
-<IteratorLab client:load mode="step" />
+<div id="try-generator-stepper" tabindex="-1">
+  <IteratorLab client:load mode="step" />
+</div>
 
-On the first pass, the values are 1, 2 and 3. Each comes with `done: false`. The fourth result has `value: undefined` and `done: true`. More calls stay done. Restart creates a fresh object.
+Calls one through three yield 1, 2 and 3 with `done: false`. The fourth returns `{ value: undefined, done: true }`. Further calls stay done until you restart with a fresh generator.
 
 On the second pass, `yield total` sends 1 **out**. When you resume with `next(5)`, the suspended expression evaluates to 5 **inside** the generator. The assignment to `add` now finishes. The next two yields give 6 and 7. The first `next(value)` ignores its argument because no yield is suspended yet. Starting with `next(99)` still produces 1.
 
-The generator preserves its local bindings and position between calls. Unlike an async function waiting for a promise, a synchronous generator resumes directly in the caller's turn. A long calculation before a yield can still [block the main thread](../javascript-runtime-event-loop/).
+The generator preserves its bindings and position. A synchronous generator resumes in the caller's turn, so a long calculation before a yield can [block the main thread](../javascript-runtime-event-loop/).
 
 ## Stopping, failing and cleaning up
 
@@ -131,7 +143,9 @@ Spreading `section()` alone gives just the first two strings. Spread and `for...
 
 For an array, `values.map(square).slice(0, 3)` computes every square before slicing. A generator can compute one square per request. The lab counts actual multiplications for each approach using the same twelve inputs. It also samples a separate, unbounded sequence of integers.
 
-<IteratorLab client:load mode="work" />
+<div id="try-lazy-evaluation" tabindex="-1">
+  <IteratorLab client:load mode="work" />
+</div>
 
 Lazy evaluation defers work until a consumer asks for it. That work can run synchronously, as it does here, or asynchronously, as in the pagination example below.
 
@@ -183,7 +197,9 @@ async function preview(read) {
 
 The preview reads one page. The local lab uses three mock pages with two rows each and a simulated 500 ms delay. No external request is made. Try stopping after one page, then restart and read all three.
 
-<IteratorLab client:load mode="pages" />
+<div id="try-async-pagination" tabindex="-1">
+  <IteratorLab client:load mode="pages" />
+</div>
 
 After page three, **Check completion** advances past the last yield without reading page four. Restart discards any pending result. In a real client, stopping iteration won't automatically cancel a fetch already in progress. Pass an [AbortSignal to the request](../javascript-polling/) when you need that behavior.
 
@@ -199,7 +215,7 @@ For a **paginated table**, keep the server's continuation cursor in the generato
 
 A generator can't force an upstream system to stop buffering, and sequential page reads can leave capacity unused. For a small list you always need in full, an array is often simpler.
 
-Across this series we've asked when JavaScript gets a turn, when asynchronous work finishes and who owns a repeating request. Iteration adds one last question. Does the consumer actually need another result?
+Before processing a whole collection, ask how many results the consumer will actually use.
 
 ## References
 

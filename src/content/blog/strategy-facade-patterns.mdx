@@ -1,10 +1,18 @@
 ---
-title: Strategy and Facade Patterns in JavaScript — Managing Behavior and Complexity
+title: Managing Behavior and Complexity with Strategy and Facade in JavaScript
 description: Switch a robot from walking to sprinting without replacing it, then trace how a controller coordinates movement, battery and status behind one call.
 pubDate: 2026-12-28T15:39:00Z
 category: JavaScript
 series: JavaScript Design Patterns
 tags: [strategy, facade, composition, dependency-injection]
+summary:
+  - 'Strategy lets a robot switch movement rules without losing its position.'
+  - 'A lookup table selects a rule. The selected function implements the behavior.'
+  - 'A Facade gives several callers one operation for coordinating movement, battery and status.'
+  - 'Choose a function for a small rule and a controller when multiple callers need the same sequence.'
+experiments:
+  try-movement-strategies: Movement strategies
+  try-controller-trace: Controller trace
 draft: false
 ---
 
@@ -17,9 +25,7 @@ import ControllerLab from '../../components/ControllerLab';
 
 A robot is three squares from its destination. You switch from walking to sprinting and press **Step**. How far should it move? And who checks whether it has enough power?
 
-The first question is about choosing a behavior. The second is about coordinating work. We can solve them separately.
-
-In [Factory and Prototype](../factory-prototype-patterns/), the Robot Factory chose which kind of robot to create. That creation decision is a Simple Factory. It doesn't by itself give a running robot interchangeable movement rules or a controller that coordinates subsystems.
+The [Simple Factory](../factory-prototype-patterns/) decides which robot to create. Movement and battery checks happen later, when the robot takes a step.
 
 <details>
   <summary>View the original Robot experiment on CodePen</summary>
@@ -30,7 +36,7 @@ In [Factory and Prototype](../factory-prototype-patterns/), the Robot Factory ch
   />
 </details>
 
-Both experiments below are new implementations inspired by that Pen. They use separate robots so you can see what each pattern changes.
+These new experiments use separate robots to isolate movement selection from subsystem coordination. The original Pen inspired both examples.
 
 ## Strategy: changing how the robot moves
 
@@ -81,7 +87,9 @@ The robot owns its position and delegates the calculation to a function. That's 
 
 Choose Walk and press **Step**. Switch to Sprint and step again. Then choose Hold. The track follows the Strategy implementation. The output also runs the conditional version from the same starting position on every step.
 
-<MovementLab client:load />
+<div id="try-movement-strategies" tabindex="-1">
+  <MovementLab client:load />
+</div>
 
 Changing the menu alone doesn't move the robot. **Reset position** keeps the selected movement. **Clear output** only clears the history.
 
@@ -223,7 +231,9 @@ The handler can now render the returned snapshot. If all your callers live in on
 
 Press **Run controller.step()** three times. The playground traces the public call and each subsystem operation so you can inspect the sequence. A caller only needs `step()` and the returned snapshot. It never has to read the trace or access the subsystems. On the third request, compare the sequence with the first two.
 
-<ControllerLab client:load />
+<div id="try-controller-trace" tabindex="-1">
+  <ControllerLab client:load />
+</div>
 
 <Prediction
   question="Which subsystem calls run when charge is already zero?"
@@ -255,11 +265,11 @@ A facade can use encapsulation without making the underlying services inaccessib
 - **API services.** A dashboard loader can combine profile and activity requests into one view model. Define what the UI receives if only one request succeeds.
 - **Application initialization.** A startup function can load configuration, restore a session and start routing in order. Keep optional analytics failures from blocking the entire app.
 
-A facade reduces duplicated coordination and gives you one place to test the sequence. It can also hide expensive work or grow into an object that knows every feature. Split it when unrelated workflows change for different reasons. If a wrapper only forwards one already clear call, you may not need it.
+A facade gives you one place to test coordination, but it can hide expensive work. Split unrelated workflows when they change independently. A single clear call rarely needs a wrapper.
 
 ## Takeaways
 
-Ask what keeps changing. If the same operation needs different rules, try passing a function. If several callers have to remember the same sequence, give that sequence a public name. A robot can change its stride without losing its position, and a button can request a step without managing a battery.
+Try adding a keyboard shortcut. It should call the same controller method as the button, without repeating the battery checks.
 
 ## References
 

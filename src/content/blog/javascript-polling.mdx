@@ -1,10 +1,20 @@
 ---
-title: Beyond Async/Await — Timers, Polling, Subscriptions and Request Cancellation
+title: JavaScript Timers, Polling, Subscriptions and Request Cancellation
 description: See why a two-second poll can overlap a three-second request, then stop stale responses, clean up React effects and retry safely.
 pubDate: 2026-12-29T02:01:00Z
 category: JavaScript
 series: JavaScript Runtime and Async Programming
 tags: [polling, timers, subscriptions, fetch, react, cancellation]
+summary:
+  - 'An interval can start overlapping requests. Schedule the next timeout after completion to avoid overlap within one loop.'
+  - 'Unsubscribing stops delivery. Clearing a timer stops future ticks. Neither automatically aborts an active fetch.'
+  - 'Check response.ok for HTTP errors and use an AbortSignal to cancel client work.'
+  - 'Accept a result only if its request still represents the current view.'
+  - 'Retry transient failures only when repeating the operation is safe. Cap attempts and add jitter.'
+experiments:
+  try-poll-schedules: Poll schedules
+  try-requests-and-races: Requests and races
+  try-retry-planner: Retry planner
 draft: false
 ---
 
@@ -18,7 +28,7 @@ A dashboard refreshes every two seconds. A request takes three. You press Stop j
 
 It depends on what you stopped. A timer decides **when to start work**. A subscription decides **who receives updates**. A request has its own lifetime. And the view still needs to decide **which result belongs on screen**.
 
-The three embedded Pens are the author's updated experiments. The snippets and local labs below are new examples built around their original questions. The failure cases illustrate earlier design risks without claiming to reproduce the historical source. All local data and timings are simulated.
+The Pens are the author's updated experiments. The local examples illustrate failure modes independently of the historical source. All local data and timings are simulated.
 
 ## When a tick outruns a request
 
@@ -36,7 +46,7 @@ const timer = setInterval(async () => {
 }, 2000);
 ```
 
-The callback suspends at `await`. The interval ignores its returned promise and keeps scheduling ticks. The requests can overlap even though the callbacks run on one thread. A synchronous try/catch around the registration wouldn't catch a failure in that later callback.
+The interval ignores the callback's returned promise. While one callback waits at `await`, the next tick can start another request. Handle rejection inside the callback. A synchronous try/catch around registration can't catch a later failure.
 
 <Prediction
   question="At two seconds a tick starts a three-second request. At four seconds another tick starts one. You immediately call clearInterval(timer). How many requests can still finish?"
@@ -49,7 +59,9 @@ The callback suspends at `await`. The interval ignores its returned promise and 
 
 For a fair comparison both simulated loops make an **immediate first call** at zero. The bars show the planned spans on the same scale. One simulated second takes half a second during playback. Each loop starts at most four requests.
 
-<PollingLab client:load mode="poll" />
+<div id="try-poll-schedules" tabindex="-1">
+  <PollingLab client:load mode="poll" />
+</div>
 
 With the defaults, the interval starts at 0, 2, 4 and 6 seconds. The other loop waits for completion and then waits two more seconds. Its starts are 0, 5, 10 and 15. That buys us one in-flight request per loop at the cost of a slower refresh rate.
 
@@ -98,7 +110,7 @@ async function readRows(url, signal) {
 
 A network failure can reject `fetch`. An HTTP 404 or 503 usually fulfills it with a `Response`. Check `ok` for a 2xx status before treating the body as success. Reading JSON is another asynchronous step and malformed JSON can reject it. This helper assumes the endpoint returns a JSON body.
 
-The following hook uses that helper. The fixed cadence assumes a periodic status feed. A production client should stop or slow down on persistent errors.
+This hook polls a periodic status feed. In production, slow down or stop after persistent errors.
 
 ```jsx
 function useRows(url, gap) {
@@ -138,7 +150,7 @@ React runs cleanup before setting up the effect again with changed dependencies 
 
 Keep the effect callback synchronous. React expects a cleanup function or `undefined`. An async callback always returns a promise, so put the async work inside the effect.
 
-A callback closes over the values from the render that created it. Omit `url` from the dependencies and you can keep fetching the previous table. For a counter based on its previous value, use `setCount(n => n + 1)` instead of repeatedly using a captured count.
+Each callback [captures values from its render](../javascript-closures-module-pattern/). Omit `url` from the dependencies and the widget may keep fetching the old table. When updating a counter from its previous value, use `setCount(n => n + 1)`.
 
 **Updated Pen · Polling Widget React**
 
@@ -154,7 +166,9 @@ Try **Send request** with a success, an HTTP error and a network failure. Try **
 
 **Run race** uses a separate preset. Two successful requests start back to back. Old takes two seconds and New takes half a second. Compare the two displays after each arrival.
 
-<PollingLab client:load mode="requests" />
+<div id="try-requests-and-races" tabindex="-1">
+  <PollingLab client:load mode="requests" />
+</div>
 
 <Prediction
   question="New arrives first. After both requests finish, what do the unguarded and latest-only views show?"
@@ -210,7 +224,9 @@ const waitMs = Math.floor(Math.random() * ceiling);
 
 The planner substitutes fixed samples of 50%, 75%, 25% and 62.5% for randomness. Each bar shows the actual delay on an eight-second scale. Try five failures to exhaust the budget. A growing ceiling doesn't guarantee a growing wait.
 
-<PollingLab client:load mode="retry" />
+<div id="try-retry-planner" tabindex="-1">
+  <PollingLab client:load mode="retry" />
+</div>
 
 Keep one scheduler in charge. While retrying, pause normal polling. On cleanup, clear a pending backoff timer just as you would a normal poll. Bound both attempts and total waiting time.
 
@@ -225,7 +241,7 @@ Skip work when the view is hidden or nobody is listening. Share in-flight reads 
 | Server-Sent Events | A stream of text updates from server to browser          | A persistent HTTP connection and a separate path for client commands |
 | WebSockets         | Frequent two-way messages, such as collaborative edits   | Connection recovery, flow control and message coordination           |
 
-The next time a stopped widget updates, trace four decisions separately. Who schedules the next request? Who listens? Who can abort pending work? Which response is still relevant?
+If a stopped widget still changes, check the timer, listener, pending request and result guard separately.
 
 ## References
 

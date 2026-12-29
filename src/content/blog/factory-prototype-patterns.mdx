@@ -1,10 +1,19 @@
 ---
-title: Factory and Prototype Patterns in JavaScript — Better Object Creation
+title: Creating Objects with Factory and Prototype Patterns in JavaScript
 description: Choose a robot by type, then copy an Animal without accidentally sharing its tags. See when a factory or a prototype makes object creation easier.
 pubDate: 2026-12-28T15:30:00Z
 category: JavaScript
 series: JavaScript Design Patterns
 tags: [factory, prototype, object-creation, cloning]
+summary:
+  - 'A Simple Factory chooses which robot to create from the requested type.'
+  - 'Factory Method lets creator subclasses choose the product. Abstract Factory creates a family of related products.'
+  - 'The Prototype pattern starts with an existing example and specifies what to copy.'
+  - 'Object.create delegates lookup. A shallow copy still shares nested objects.'
+  - 'Give a duplicate its own mutable data wherever edits must stay independent.'
+experiments:
+  try-robot-factory: Robot factory
+  try-animal-copies: Animal copies
 draft: false
 ---
 
@@ -15,15 +24,13 @@ import Prediction from '../../components/Prediction.astro';
 
 ## Two questions about creating objects
 
-A player picks **Defensive** from a menu. Should the click handler know which robot class to instantiate?
+A player picks Defensive. Should the click handler know which robot class to instantiate?
 
-Now imagine a user presses **Duplicate** on a carefully configured dashboard widget. Should editing the copy also change the original?
-
-The first question is about **who chooses what to create**. The second is about **which parts of an existing object to copy**. These are different reasons to change how you create objects.
+A user duplicates a dashboard widget. Should editing the copy change the original?
 
 ## Factory: who chooses the robot?
 
-The [classes article](../javascript-classes/) used the Robot example to explore state and inheritance. The original Robot Factory is a **Simple Factory**. The caller requests a type, and one creation routine chooses the robot. The robot classes can inherit from each other without making this Factory Method. For that pattern, a subclass of the **creator** would override the creation step.
+The [Robot classes](../javascript-classes/) illustrate inheritance. The original Robot Factory is a Simple Factory because one routine chooses the robot. Factory Method would require a creator subclass to override the creation step.
 
 <details>
   <summary>View the original Robot Factory experiment</summary>
@@ -34,7 +41,7 @@ The [classes article](../javascript-classes/) used the Robot example to explore 
   />
 </details>
 
-The following examples are new, simplified implementations. Each robot can identify itself. That's all we need to test creation.
+The new examples give each robot just enough behavior to identify its type.
 
 ```js
 class NormalRobot {
@@ -134,7 +141,9 @@ The registry still depends on the concrete classes. The callers only need a vali
 
 Create two robots of the same type, then switch types. The playground assigns a fresh name on every request. Compare the requested type with the class label in each report.
 
-<RobotFactory client:load />
+<div id="try-robot-factory" tabindex="-1">
+  <RobotFactory client:load />
+</div>
 
 ### Which kind of factory?
 
@@ -154,7 +163,7 @@ A factory gives you one place for validation and setup. It also adds a lookup to
 
 ## Prototype: what should a duplicate keep?
 
-In the Animal experiment, imagine a second animal that starts with the same tags as the first. Giving each animal a different name is easy. The interesting test is whether adding a tag to one changes the other.
+Give two animals the same initial tags, then add a tag to one. Does it appear on the other?
 
 <details>
   <summary>View the original Animal prototype experiment</summary>
@@ -165,7 +174,7 @@ In the Animal experiment, imagine a second animal that starts with the same tags
   />
 </details>
 
-JavaScript's [prototypal inheritance](../javascript-prototypes/) lets an object delegate property lookup. The **Prototype design pattern** lets a caller create a new object by asking an existing example to copy itself. The example can decide how to reproduce its state. A JavaScript prototype link alone doesn't do that copying.
+[Prototypal inheritance](../javascript-prototypes/) delegates property lookup. The Prototype pattern gives an existing object control over how to copy its state. A prototype link alone copies nothing.
 
 ### Rebuilding versus cloning
 
@@ -239,7 +248,9 @@ console.log(Object.hasOwn(shallow, 'tags')); // true
 
 Choose a name and a tag. Each run starts with a fresh Pip, creates all three variants and renames them. Only the object built with `Object.create` receives the `push` call. Check which other animals change.
 
-<AnimalCopies client:load />
+<div id="try-animal-copies" tabindex="-1">
+  <AnimalCopies client:load />
+</div>
 
 | Operation            | What happens to the tags?                                   | What happens to the methods?                     |
 | -------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
@@ -282,7 +293,7 @@ The benefit is consistent duplication across callers. The cost is maintaining th
 
 ## Takeaways
 
-Use a factory when the choice of implementation or setup keeps leaking into callers. Use Prototype when you already have a configured example and need a deliberate copy. For either design, test the second object. Change it, then check what happened to the first.
+Add a tag to the copy and check the original. If both changed, should those objects share a tag list?
 
 ## References
 

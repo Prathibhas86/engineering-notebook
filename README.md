@@ -1,11 +1,12 @@
 # The Engineering Notebook
 
-The Engineering Notebook is a static Astro publication with Markdown, MDX and React support. The [completed roadmap](CONTENT_ROADMAP.md#two-completed-series) covers seven articles in two connected series.
+The Engineering Notebook is a static Astro publication with Markdown, MDX and React support. The [roadmap](CONTENT_ROADMAP.md) covers eleven articles in three connected series.
 
 - **JavaScript Under the Hood** covers [closures](src/content/blog/javascript-closures-module-pattern.mdx), [this](src/content/blog/javascript-this-invocation.mdx), [prototypes](src/content/blog/javascript-prototypes.mdx) and [classes](src/content/blog/javascript-classes.mdx).
 - **JavaScript Design Patterns** covers [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx), [Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx) and the [Robot Simulator](src/content/blog/robot-simulator.mdx).
+- **JavaScript Runtime and Async Programming** covers the [event loop](src/content/blog/javascript-runtime-event-loop.mdx), [promises](src/content/blog/javascript-promises.mdx), [polling](src/content/blog/javascript-polling.mdx) and [generators](src/content/blog/javascript-iterators-generators.mdx).
 
-The simulator runs entirely in the browser. The [TypeScript model](src/lib/simulator.ts) handles commands, charge, movement and independent configurations. The [React view](src/components/RobotSimulator.tsx) renders snapshots and maps buttons and keyboard input to commands. Run the [model tests](tests/simulator.test.mjs) with Node.js 24, without React or a browser.
+The Robot Simulator runs entirely in the browser. The [TypeScript model](src/lib/simulator.ts) handles commands, charge, movement and independent configurations. The [React view](src/components/RobotSimulator.tsx) renders snapshots and maps buttons and keyboard input to commands. Run the [model tests](tests/simulator.test.mjs) with Node.js 24, without React or a browser.
 
 ## Local development
 
@@ -20,15 +21,15 @@ Open the URL printed by Astro (usually http://localhost:4321/engineering-noteboo
 
 Stop the background server with `npm run dev -- stop`.
 
-| Command                                | Purpose                                   |
-| -------------------------------------- | ----------------------------------------- |
-| `node --test tests/simulator.test.mjs` | Test simulator behavior without a browser |
-| `npm run check`                        | Check Astro and TypeScript                |
-| `npm run lint`                         | Run ESLint                                |
-| `npm run format:check`                 | Check formatting                          |
-| `npm run format`                       | Apply Prettier                            |
-| `npm run build`                        | Generate static HTML in `dist/`           |
-| `npm run preview`                      | Serve the last build locally              |
+| Command                        | Purpose                                   |
+| ------------------------------ | ----------------------------------------- |
+| `node --test tests/*.test.mjs` | Test simulator behavior without a browser |
+| `npm run check`                | Check Astro and TypeScript                |
+| `npm run lint`                 | Run ESLint                                |
+| `npm run format:check`         | Check formatting                          |
+| `npm run format`               | Apply Prettier                            |
+| `npm run build`                | Generate static HTML in `dist/`           |
+| `npm run preview`              | Serve the last build locally              |
 
 ## Project structure
 
@@ -56,13 +57,15 @@ See [Astro’s GitHub Pages guide](https://docs.astro.build/en/guides/deploy/git
 
 ## Publishing an article
 
+Follow the [editorial guidelines](EDITORIAL_GUIDELINES.md) for all articles and revisions. Published posts require four to six summary points. See the [V15.1 editorial audit](EDITORIAL_AUDIT.md) for the first eleven articles.
+
 1. Copy [the template](templates/article.mdx) to `src/content/blog/your-slug.mdx`. Keep the filename stable because it determines the permalink.
 2. Fill in the metadata and article. Use a valid date and category, and keep `draft: true` during review. Drafts are excluded from routes, lists and feeds, but their source remains visible to repository readers. Keep private notes outside Git.
 3. To preview locally, set `draft: false` and run the commands below. Check the page at `/engineering-notebook/blog/your-slug/` on the preview server. Restore draft status if it is not ready. A future date does not delay publication.
 4. When approved, commit the article with `draft: false` and follow the deployment steps above.
 
 ```sh
-node --test tests/simulator.test.mjs
+node --test tests/*.test.mjs
 npm run check
 npm run lint
 npm run format:check
@@ -72,7 +75,7 @@ npm run preview
 
 ## Reading experience
 
-Use level two and three headings for the automatic contents list and fenced blocks with language identifiers for syntax highlighting. Reading time estimates 200 words per minute from the source body, including code, rounded up to at least one minute. Clipboard access requires localhost or HTTPS. The theme starts from the device preference and saves manual changes locally when storage is available.
+Use level two headings for the collapsible contents list and fenced blocks with language identifiers for syntax highlighting. Reading time estimates 200 words per minute from the summary and source body, including code, rounded up to at least one minute. Clipboard access requires localhost or HTTPS. The theme starts from the device preference and saves manual changes locally when storage is available.
 
 ## Dependency audit and limitations
 

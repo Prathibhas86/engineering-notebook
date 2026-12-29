@@ -1,10 +1,18 @@
 ---
-title: Understanding this in JavaScript — From Function Invocation to Arrow Functions
+title: How JavaScript Determines the Value of this
 description: Predict what this refers to when you detach a method, bind a callback, start a timer or pass a handler to React.
 pubDate: 2026-12-28T12:00:00Z
 category: JavaScript
 series: JavaScript Under the Hood
 tags: [this, functions, callbacks, arrow-functions]
+summary:
+  - 'For an ordinary method call like panel.read(), panel supplies this.'
+  - 'If you detach a strict method and call it as a plain function, its receiver is undefined.'
+  - 'call and apply invoke immediately. bind creates a function for later calls.'
+  - 'Using new with a bound constructor ignores the bound receiver.'
+  - 'An arrow uses the enclosing this, even when passed as a callback.'
+experiments:
+  try-receiver-comparison: Receiver comparison
 draft: false
 ---
 
@@ -36,14 +44,14 @@ Both calls execute the same function. Only the first supplies `panel` as its **r
 
 ## What a call supplies
 
-Lexical scope lets a function look up a name like `panel` using the code around its definition. For an ordinary unbound function, JavaScript determines `this` when the function runs. Look at the expression that calls it.
+[Lexical scope](../javascript-closures-module-pattern/#under-the-hood) determines where a function looks up names. For an ordinary unbound function, look at the call to find its receiver.
 
 ```js
 const other = { label: 'Sent', read };
 console.log(other.read()); // Sent
 ```
 
-The function didn't move to a new lexical scope. Calling it through `other` supplied a different receiver.
+Calling through `other` changes the receiver while the function's lexical scope stays the same.
 
 ### Browser scripts, modules and strict mode
 
@@ -106,11 +114,11 @@ Construction supplies a fresh instance to this ordinary constructor, ignoring th
 
 <ThisDiagram />
 
-Compare the calls below. The experiment catches the detached call’s error so you can see the next two results. Both `other.read()` and `read.call(other)` supply `other` as the receiver.
+The playground catches the detached call's error so you can compare it with `other.read()` and `read.call(other)`. Both supply `other` as the receiver.
 
-<ReceiverPlayground client:load />
-
-Each row represents a separate invocation. In the middle row the function still runs. Accessing `this.label` inside it causes the error.
+<div id="try-receiver-comparison" tabindex="-1">
+  <ReceiverPlayground client:load />
+</div>
 
 ## Predict the callback output
 
@@ -156,9 +164,9 @@ An arrow has no `this` binding of its own. It follows the surrounding lexical en
 
 ### Run the original CodePen experiments
 
-Use the four Pens below as one prediction exercise. Before running each example, find the expression that invokes the function. If a callback is passed elsewhere, identify who eventually calls it. For an arrow, trace outward to the enclosing `this` binding.
+For each original Pen, predict who calls the function. For an arrow, trace outward to its enclosing `this` binding.
 
-Open the Pen's console to compare your prediction with the result. If the output surprises you, check the script mode and any wrapper first. The worked examples above are separate from the embedded sources.
+Check your prediction in the Pen's console. Script mode and wrappers can affect the result. The worked examples above are separate implementations.
 
 <details>
   <summary>Experiments 1 and 2</summary>
@@ -245,7 +253,7 @@ For non-strict ordinary functions, JavaScript also substitutes the global object
 
 ## Takeaways
 
-When a callback breaks, write down the call that actually runs it. Then decide whether the function needs a receiver at all. If it only needs a local value, a closure like the one in the [module pattern counter](../javascript-closures-module-pattern/) can make the dependency clear.
+When debugging a callback, write down the actual call. If the function only needs a local value, consider a closure instead of binding a receiver.
 
 ## References
 

@@ -1,10 +1,18 @@
 ---
-title: Understanding the JavaScript Runtime — Execution Contexts, Call Stack and Event Loop
+title: The JavaScript Runtime, Call Stack and Event Loop
 description: Trace a browser script one step at a time and see why a promise callback can run before a zero-delay timer registered earlier.
 pubDate: 2026-12-28T17:47:00Z
 category: JavaScript
 series: JavaScript Runtime and Async Programming
 tags: [runtime, call-stack, event-loop, microtasks]
+summary:
+  - 'The call stack tracks active calls. Lexical scope determines where a name is found.'
+  - 'The browser schedules timers. Even a zero-delay callback must wait for a later task.'
+  - 'Before the next task, the browser drains the microtask queue, including microtasks added during that checkpoint.'
+  - 'The await expression pauses the current async function while other work can run.'
+  - 'A long task or a continuous stream of microtasks can delay rendering.'
+experiments:
+  try-event-loop-simulator: Event loop simulator
 draft: false
 ---
 
@@ -13,7 +21,7 @@ import Prediction from '../../components/Prediction.astro';
 
 ## Which callback gets there first?
 
-Read this browser script from top to bottom. The timer gets a head start. Does it print first?
+This browser script registers the timer first. Will its callback print first?
 
 ```js
 console.log('start');
@@ -35,8 +43,6 @@ console.log('end');
   why="The script finishes first. The fulfilled promise queues a reaction that runs at a microtask checkpoint before the browser can select the timer task."
 />
 
-The interesting question is what happens between `end` and the next line of output. To answer it, we need to separate the work JavaScript is doing now from work the browser can schedule for later.
-
 ## The engine and its host
 
 The JavaScript engine parses and executes code. It implements language features such as functions, lexical scope and promises. The browser hosts that engine and provides the DOM, timers, networking and an event loop.
@@ -47,11 +53,13 @@ When the engine evaluates `setTimeout(callback, 0)`, it calls a browser API. The
 
 Start with **Promise versus timer**. Step until the timer appears in the task queue. Then watch which callback reaches the stack first. Try the other experiments from the menu.
 
-<EventLoopSimulator client:load />
+<div id="try-event-loop-simulator" tabindex="-1">
+  <EventLoopSimulator client:load />
+</div>
 
-These six examples were created for this article. The simulator plays **predefined educational traces**. It doesn't interpret arbitrary JavaScript or measure elapsed time. The highlighted line identifies a call site or active statement. Scheduling steps can have no active source line. The console shows the modeled output.
+These six new examples use predefined traces. The simulator highlights a call site or active statement. Scheduling steps can have no active line. It doesn't interpret arbitrary JavaScript or measure elapsed time.
 
-The model shows one classic browser script, selected function calls, one timer task queue and a microtask queue. It omits built-in frames such as `console.log`. Timer readiness is placed early to illustrate that even a ready task must wait. The exact moment can differ in a real browser. Play advances at a reading pace. Step pauses playback and advances one frame.
+The model shows a classic script, selected calls, one timer task queue and a microtask queue. It omits built-in frames such as `console.log`. The timer becomes ready early to show how a ready task can wait. Browser timing varies. Play runs at reading speed. Step pauses and advances one frame.
 
 ## Execution contexts and lexical scope
 
@@ -118,9 +126,9 @@ At the deepest point there are four calls to `sum`, with `n` equal to 3, 2, 1 an
 
 For the main-thread examples here, JavaScript runs one piece of code at a time. A queued click handler can't interrupt an ordinary synchronous function halfway through. The browser can still receive input and continue network activity while that function runs.
 
-A browser event loop can have **multiple task queues**. User input and timers can come from different task sources. The browser has scheduling latitude across queues, so one universal first-in, first-out list would be misleading.
+A browser event loop can have **multiple task queues**. User input and timers can come from different task sources. The browser chooses among queues, so tasks from different sources can run out of arrival order.
 
-For the opening example, follow these steps.
+Trace the opening script.
 
 1. **Run the script.** It prints `start`, registers a timer, schedules a promise reaction and prints `end`.
 2. **Perform a microtask checkpoint.** The reaction was queued because the promise was already fulfilled. It prints `promise`.
@@ -134,7 +142,7 @@ Try **Nested microtasks**. The script queues A and B. When A runs, it queues C. 
 
 ### Where await fits
 
-In **Async/await ordering**, `load()` runs synchronously through its first `await`. It prints `before`, suspends and returns a promise to the caller. Only `load` pauses at `await`. The main thread stays free to run the caller, which prints `caller`. Even though the awaited promise is already fulfilled, the continuation runs later as a microtask and prints `resumed`.
+In **Async/await ordering**, `load()` prints `before` and suspends at `await`, returning a promise. The caller continues and prints `caller`. Even with an already fulfilled promise, the continuation prints `resumed` in a later microtask. See [how await propagates errors](../javascript-promises/#following-a-value-through-a-chain).
 
 This distinction becomes important when deciding which requests can start together. The next article will cover promise composition and concurrent work.
 

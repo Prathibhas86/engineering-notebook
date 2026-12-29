@@ -1,10 +1,18 @@
 ---
-title: From JavaScript Fundamentals to Software Architecture — Building a Robot Simulator
+title: Building a Robot Simulator with JavaScript Design Patterns
 description: Build a fleet, clone a configuration and trace every move. See how a Simple Factory, Prototype, Strategy and Facade work together behind a React grid.
 pubDate: 2026-12-28T17:16:00Z
 category: JavaScript
 series: JavaScript Design Patterns
 tags: [architecture, design-patterns, typescript, react]
+summary:
+  - 'A Simple Factory creates each robot from a preset.'
+  - 'A clone keeps the selected movement rule but starts in a free cell with a full battery.'
+  - 'Strategy changes how far a move can go without replacing the robot.'
+  - 'The Facade checks each square and charges only for distance traveled.'
+  - 'React displays a snapshot. The simulation owns the rules and state.'
+experiments:
+  try-robot-simulator: Robot simulator
 draft: false
 ---
 
@@ -16,11 +24,11 @@ import CodePen from '../../components/CodePen.astro';
 
 Your robot has one unit of battery left. You switch it to Dash and click **Clone**. Should the new robot arrive nearly empty? Should it occupy the same square? If you change its movement, should the original change too?
 
-Those questions are a useful way to finish this series. We need to decide what a robot owns, what it shares and which decisions belong outside the UI. [Jump to the simulator](#try-the-simulator) to try it first.
+A clone forces us to decide which settings to copy and which state to initialize.
 
 ## From the original Pen to a fleet
 
-The [original Robot experiment](https://codepen.io/psoms86/pen/gOwOvxB) gave us a starting point for discussing robot types and the Simple Factory. The simulator below is a new implementation. The board, battery budgets, movement rules and execution history are choices for this article.
+The [original Robot Pen](https://codepen.io/psoms86/pen/gOwOvxB) explores robot types and creation. The board, battery budgets, movement rules and execution history belong to the new simulator.
 
 <details>
   <summary>View the original Robot experiment</summary>
@@ -31,19 +39,19 @@ The [original Robot experiment](https://codepen.io/psoms86/pen/gOwOvxB) gave us 
   />
 </details>
 
-A small experiment can put construction and movement in one handler. A fleet introduces three ways that approach can break down.
+Combining construction and movement in a handler causes three problems as the fleet grows.
 
 - If every control updates coordinates directly, a keyboard shortcut can bypass a boundary check that the mouse handler performs.
 - If cloning copies references, changing the clone's movement can silently change its source.
 - If movement is fixed by the robot's class, a temporary burst of speed can require replacing a perfectly good robot.
 
-We'll use the same scenario to test each design decision.
-
 ## Try the simulator
 
 Start with R1 at (3, 3). Move right once, switch to Dash and clone R1. The clone becomes active at a free starting cell. Switch it to Walk, then select R1 again. R1 should still be at (4, 3), with five units left and Dash selected.
 
-<RobotSimulator client:load />
+<div id="try-robot-simulator" tabindex="-1">
+  <RobotSimulator client:load />
+</div>
 
 Use the direction buttons or focus one and press the arrow keys or W, A, S, D. The fleet buttons show each robot's coordinates and charge. The grid starts at (0, 0) in the top left.
 
@@ -65,7 +73,7 @@ The React component sends a command and displays the returned snapshot. It doesn
   ]}
 />
 
-The snippets below show the parts of the TypeScript implementation that matter for each decision. The model can run without a browser.
+These TypeScript excerpts come from the simulation model, which runs without a browser.
 
 ```ts
 const model = new Simulator();
@@ -250,4 +258,4 @@ The cost is more places to follow a click. The six-robot limit makes a simple oc
 | Adapter          | Does an existing interface need translation?                 | Convert a sensor reading into a power check.     |
 | Proxy            | Does access need to be controlled behind the same interface? | Check permissions before forwarding a command.   |
 
-The simulator uses four of these patterns. The others are useful comparisons, not missing features. Start with the behavior you want to preserve. In this case you can change a robot's movement, duplicate its settings and drive the copy until it stops, all without moving the original.
+Test the design by changing a robot's stride, cloning it and driving the copy until its battery runs out. The original should keep its position and charge.

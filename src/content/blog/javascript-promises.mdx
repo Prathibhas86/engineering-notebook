@@ -1,10 +1,21 @@
 ---
-title: Understanding JavaScript Promises — From Async/Await to Concurrent Execution
+title: JavaScript Promises, Async/Await and Concurrent Execution
 description: Trace four product lookups and two server groups to see when promises settle, how results stay in order and why a batch can finish too early.
 pubDate: 2026-12-29T01:20:00Z
 category: JavaScript
 series: JavaScript Runtime and Async Programming
 tags: [promises, async-await, concurrency, arrays]
+summary:
+  - 'A promise settles once. If it adopts a pending promise, it waits for that promise to settle.'
+  - 'Start independent lookups together. Wait for the first lookup if the second needs its result.'
+  - 'Promise.all preserves input order. A rejection leaves the other operations running.'
+  - 'Choose allSettled for every outcome, race for the first settlement or any for the first fulfillment.'
+  - 'A bounded pool starts work only when a slot opens.'
+experiments:
+  try-promise-lifecycle: Promise lifecycle
+  try-product-timelines: Product timelines
+  try-server-groups: Server groups
+  try-combinators: Combinators
 draft: false
 ---
 
@@ -18,11 +29,11 @@ Suppose a dashboard checks four servers in two groups. The first group reports b
 
 That depends on what the promise behind the indicator represents. If it settles when **one group** finishes, no amount of `await` in the UI will make it wait for both.
 
-We'll work up to that bug through two experiments. The embedded Pens are the author's updated versions with HTML output. All snippets and interactive models below are new. The historical examples reconstruct the earlier behavior from the author's description. Timelines use simulated seconds, ignore overhead and break simultaneous finishes in input order.
+The two updated Pens show HTML output. The local examples reconstruct earlier failures from the author's descriptions. Simulated timings ignore overhead and break ties in input order.
 
 ## What a promise keeps track of
 
-A callback can tell us when one operation finishes. A promise gives us a value we can pass around immediately, attach handlers to later and combine with other operations. It starts **pending** and settles once, either **fulfilled** with a value or **rejected** with a reason.
+A promise lets callers attach handlers later and combine several operations. It starts pending and settles once, either fulfilled with a value or rejected with a reason.
 
 ```js
 function lookup(id, seconds = 2) {
@@ -39,7 +50,9 @@ The executor runs synchronously and registers the timer. The timer callback runs
 
 **Resolved** means the outcome is locked in. Call `resolve(inner)` with a pending promise and the outer promise is committed to following it. It can still be pending, and it can eventually reject. Try **Adopt promise** followed by **Reject inner**. “Following” labels this pending situation, not a fourth promise state.
 
-<PromiseLab client:load mode="life" />
+<div id="try-promise-lifecycle" tabindex="-1">
+  <PromiseLab client:load mode="life" />
+</div>
 
 ## Following a value through a chain
 
@@ -81,15 +94,17 @@ const pending = ids.map((id) => lookup(id));
 const concurrent = await Promise.all(pending);
 ```
 
-<PromiseLab client:load mode="products" />
+<div id="try-product-timelines" tabindex="-1">
+  <PromiseLab client:load mode="products" />
+</div>
 
 Sequential awaits give us four two-second waits in a row. In the second run, `map` calls the helper four times before we await anything. **Those calls start the work.** `Promise.all` aggregates the promises. Pass it an array of ordinary functions and you'll get those functions back as values.
 
-The waits overlap, so the model takes two seconds instead of eight. Real timers can run late. Concurrency doesn't require parallel execution, and wrapping four synchronous calculations in async functions still runs their synchronous parts on the same thread.
+Overlapping the waits cuts simulated time from eight seconds to two. Real timers can run late. Wrapping synchronous calculations in async functions still runs them on the same thread. See [concurrency and parallelism](../javascript-runtime-event-loop/#concurrency-and-parallelism).
 
 ### Which order gets displayed?
 
-With identical delays a mistake can hide in plain sight. Select **Stagger product delays** above. The sequential run takes ten simulated seconds and the concurrent run takes four. Now consider the order of the results.
+Equal delays can hide an ordering bug. Select **Stagger product delays** above. The sequential run takes ten simulated seconds and the concurrent run takes four. Now consider the order of the results.
 
 ```js
 const arrivals = [];
@@ -129,7 +144,7 @@ If a lookup rejects, the fulfillment handler never runs. The outer promise stays
 
 <CodePen
   url="https://codepen.io/psoms86/pen/oNBrGwr"
-  title="Promise All for Map — product operations and HTML output"
+  title="Promise All for Map, product operations and HTML output"
   tabs="js,result"
 />
 
@@ -167,7 +182,7 @@ function tooEarly() {
   why="C finishes at one second, but its group waits for D. At three seconds the second group wins. The first group's later resolve has no effect."
 />
 
-The groups share the same pair of resolving functions. The first settlement wins even if the later group fails. The other checks continue. Here's how to express the actual requirement instead.
+Both groups share one pair of resolving functions. The first settlement wins, but the other checks continue. Choose the result shape the dashboard needs.
 
 ```js
 // Choose one. Each alternative starts its own checks.
@@ -177,7 +192,9 @@ const nested = await Promise.all(groups.map(checkGroup));
 
 Flatten the inputs for one list of server IDs. Keep the inner aggregates when the UI has one panel per group. The outer aggregate waits for both fulfilled arrays and preserves their input order. It doesn't recursively inspect arrays of promises, so each inner `Promise.all` matters.
 
-<PromiseLab client:load mode="servers" />
+<div id="try-server-groups" tabindex="-1">
+  <PromiseLab client:load mode="servers" />
+</div>
 
 Move A down to one second. B now finishes group 1 at two seconds. The historical result switches groups, while both corrected runs still include all four responses at three seconds.
 
@@ -185,7 +202,7 @@ Move A down to one second. B now finishes group 1 at two seconds. The historical
 
 <CodePen
   url="https://codepen.io/psoms86/pen/mdRZpRQ"
-  title="Nested Promise All — server groups and HTML output"
+  title="Nested Promise All, server groups and HTML output"
   tabs="js,result"
 />
 
@@ -193,7 +210,9 @@ Move A down to one second. B now finishes group 1 at two seconds. The historical
 
 Try rejecting B, the fastest operation. Then reject every operation. All four rows use the same inputs. The output abbreviates the values and status records.
 
-<PromiseLab client:load mode="compare" />
+<div id="try-combinators" tabindex="-1">
+  <PromiseLab client:load mode="compare" />
+</div>
 
 - **Promise.all** fulfills with values in input order when all succeed. The first rejection rejects the aggregate as soon as its rejection handler runs, without cancelling the remaining work.
 - **Promise.allSettled** waits for every outcome. Each input gets a record with `status` and either `value` or `reason`. Use it for a dashboard that can show partial failures.
@@ -230,7 +249,7 @@ The workers [close over the same cursor](../javascript-closures-module-pattern/)
 
 ## Takeaways
 
-Decide what counts as finished before writing the first await. Start independent work together when capacity allows, return every promise the caller needs to observe and choose the result shape the UI needs. Polling, retries and request cancellation come next.
+Define what counts as finished before writing the first await. Return every promise the caller needs to observe. For repeated requests, [decide when to schedule the next one](../javascript-polling/#compare-the-schedules).
 
 ## References
 

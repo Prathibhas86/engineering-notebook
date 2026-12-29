@@ -5,6 +5,13 @@ pubDate: 2026-12-28
 category: JavaScript
 series: JavaScript Under the Hood
 tags: [closures, encapsulation, module-pattern]
+summary:
+  - "Each call to the counter factory creates a private count."
+  - "The three returned methods share that count through closures."
+  - "Setting a property named privateCounter leaves the closed-over variable unchanged."
+  - "A detached method still reads the same count because it uses a local binding instead of this."
+experiments:
+  try-counter-playground: Counter playground
 draft: false
 ---
 
@@ -14,9 +21,9 @@ import CounterPlayground from '../../components/CounterPlayground';
 
 ## Who gets to change the count?
 
-Imagine a counter that should move one step at a time. Give it a public `count` property and any caller can write `counter.count = 500`. Put the count inside `increment()` and initialize it to zero there, and every click starts over.
+A counter should change one step at a time. A public property lets any caller write `counter.count = 500`. A local count initialized inside `increment()` starts over on every click.
 
-We need a variable that survives between calls, with a small set of functions that control how it changes. Where should that variable live?
+Where can the count survive between calls while only the counter's methods can change it?
 
 ## The original implementation
 
@@ -61,13 +68,13 @@ By the time we call `increment()`, the call to `c` has already finished. How can
 
 A **closure** pairs a function with access to its surrounding lexical environment. The returned functions keep that access after `c` returns. They share a live binding, so when `changeBy(1)` updates the count, the next call to `value()` reads the updated number.
 
-That separation between public operations and private details is **encapsulation**. This version of the **module pattern** wraps the details in a function and returns an object containing the public API. Here, `c` is a factory that creates a fresh module on each call.
+This is encapsulation. The module pattern keeps the implementation inside a function and returns a public API. Each call to the factory `c` creates a separate module.
 
 ## How the methods share state
 
 <ClosureDiagram />
 
-Follow `decrement()` down to `changeBy(-1)`. The helper subtracts one from the count. Follow the right-hand path back up and `value()` returns that same count without changing it.
+Trace `decrement()` to `changeBy(-1)`. Then follow `value()` to the same count. Only the first path changes it.
 
 ## Try two independent counters
 
@@ -75,11 +82,11 @@ Increment A twice, then decrement B once. You should see A at 2 and B at −1. R
 
 Each operation writes the new value to the output panel and the browser console. **Clear output** clears the history while both counters keep their values.
 
-<CounterPlayground client:load />
+<div id="try-counter-playground" tabindex="-1">
+  <CounterPlayground client:load />
+</div>
 
-B stays at −1. Each panel has its own closure. The playground implements Reset by creating a fresh counter for that panel. The original API still has just three methods.
-
-You can check the same independence in JavaScript.
+B stays at −1. Reset is a playground control that creates a fresh counter for A. The original API has just three methods.
 
 ```js
 const a = c();
@@ -89,7 +96,7 @@ a.value(); // 1
 b.value(); // 0
 ```
 
-Follow the counter calls in the CodePen’s **JS** panel and compare each value with the HTML output in **Result**. The same values also appear in the browser console.
+The original Pen shows each logged value in both Result and the browser console.
 
 <CodePen url="https://codepen.io/psoms86/pen/MWjYqeG" title="Module pattern counter by psoms86" tabs="js,result" />
 
@@ -107,7 +114,7 @@ sample.value(); // 0
 
 The assignment adds a new property. The function still reads its original local variable. Calling `sample.changeBy(5)` would throw a `TypeError` because the missing property evaluates to `undefined`.
 
-**Why does `new c()` work?** With this ordinary function, `new` creates an object and supplies it as `this`. When the function explicitly returns another object, that object becomes the result. Here, `c` never uses `this` and always returns an object literal. A plain `c()` is sufficient.
+**Why does `new c()` work?** The [constructor call](../javascript-classes/#what-new-actually-builds) creates an instance, but `c` explicitly returns a different object. That object becomes the result. Since `c` never uses `this`, calling `c()` is enough.
 
 **What if you pass a method around?** Try `const read = a.value`. Calling `read()` still reads A's count because the function uses its closure. Passing the function along doesn't create another counter. See [how detaching a method changes its receiver](../javascript-this-invocation/) when it reads `this` instead.
 
@@ -142,7 +149,7 @@ Each `new Counter()` gets its own `#count`. JavaScript rejects direct access to 
 
 ## Takeaways
 
-Ask two questions when reading a closure. **Where was the variable declared? Which function call created it?** The first tells you which functions can reach it. The second explains why three methods share one count while two counters stay independent.
+To trace a closure, find where the variable was declared and which call created it. That explains why three methods share one count while two counters stay independent.
 
 ## References
 

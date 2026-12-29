@@ -1,10 +1,19 @@
 ---
-title: Understanding JavaScript Classes — From Constructor Functions to ES6
+title: From Constructor Functions to ES6 Classes in JavaScript
 description: Build the same vehicle with a constructor and a class, compare their methods, and see what changes when you detach a callback or extend a class.
 pubDate: 2026-12-28T15:20:00Z
 category: JavaScript
 series: JavaScript Under the Hood
 tags: [classes, constructors, inheritance, encapsulation]
+summary:
+  - 'Public instance methods live on the prototype. A for...in loop skips them because they are non-enumerable.'
+  - 'Class bodies run in strict mode. Calling a class without new throws a TypeError.'
+  - 'A derived constructor must initialize this with super() before using it.'
+  - 'Private fields restrict access. A setter can validate changes to public state.'
+  - 'Detached methods can lose their receiver. Binding or an arrow field keeps the instance available.'
+experiments:
+  try-vehicle-methods: Vehicle methods
+  try-robot-battery: Robot battery
 draft: false
 ---
 
@@ -15,9 +24,7 @@ import CodePen from '../../components/CodePen.astro';
 
 ## What changes when you rewrite a constructor as a class?
 
-You replace a constructor function with a class. The same tests pass. Every vehicle still has a name, and calling `describe()` still returns it. Then a loop that used to list both `name` and `describe` lists only `name`.
-
-Where did the method go?
+After you replace a constructor with a class, `vehicle.describe()` still returns the right name. But a loop that listed both `name` and `describe` now lists only `name`. Where did the method go?
 
 ## Start with a single vehicle
 
@@ -44,7 +51,7 @@ const bus = makeVehicle('Bus');
 console.log(tram.describe(), bus.describe()); // Tram Bus
 ```
 
-This factory creates a new function for each vehicle. A factory can also share methods through a prototype. Let's make that sharing explicit in two other versions.
+This factory creates a function per vehicle. The next two versions share methods through a prototype. A factory could do that too.
 
 ```js
 function VehicleFn(name) {
@@ -113,7 +120,9 @@ A `for...in` loop includes inherited enumerable string keys. Assigning a new pro
 
 Use **Compare instances** to inspect both implementations. Then use **Detach callbacks** to call a method, a bound function and an arrow without an object before the call.
 
-<ClassPlayground client:load />
+<div id="try-vehicle-methods" tabindex="-1">
+  <ClassPlayground client:load />
+</div>
 
 The comparison uses the two constructors above. The callback experiment adds these controls to the class version.
 
@@ -133,7 +142,7 @@ console.log(bound(), arrow()); // Tram Tram
 describe(); // TypeError
 ```
 
-The detached method loses its [receiver](../javascript-this-invocation/). Binding creates a function tied to the instance. The arrow field captures the instance's `this` during initialization. Both produce a function per instance. The original `describe` stays on the prototype.
+The detached method loses its [receiver](../javascript-this-invocation/). Binding fixes the receiver. The arrow field captures `this` during initialization. Both allocate a function per instance while `describe` stays on the prototype.
 
 Use the Vehicle Pen to trace where a method is passed as a callback. The local comparison above catches the error so you can see all three results together.
 
@@ -248,7 +257,9 @@ console.log(Rover.maxCharge); // 100
 
 Try setting the charge to 120, then 45, then −10. Compare the requested value with what the rover reports.
 
-<RobotCharge client:load />
+<div id="try-robot-battery" tabindex="-1">
+  <RobotCharge client:load />
+</div>
 
 The public getter and setter live on `Robot.prototype`. They let the rover read and update the private field through ordinary property syntax. The private name `#charge` is scoped to the declaring class. Writing `this.#charge` directly inside `Rover` would be a syntax error. The inherited getter can read it because the base class initialized that field on the rover.
 
@@ -261,7 +272,7 @@ The public getter and setter live on `Robot.prototype`. They let the rover read 
 
 ### Private fields or closures?
 
-The [module pattern counter](../javascript-closures-module-pattern/) keeps a variable in a function's lexical environment. Its returned reader works even when detached. A private field belongs to a particular object. A shared method that reads it needs a receiver carrying that field. Even borrowing the getter with a plain object that has a public `charge` property would fail.
+The [closure counter](../javascript-closures-module-pattern/) still works when you detach its reader. A method that reads a private field needs a receiver carrying that field. Borrowing the getter with a plain object fails even if it has a public `charge` property.
 
 ## When is a subclass worth it?
 
@@ -276,7 +287,7 @@ A rover can stand in for a robot wherever the public battery API is expected. Th
 
 ## Takeaways
 
-When translating a constructor to a class, check more than the returned values. Inspect which properties are own, which keys a loop can see and when callbacks get their receiver. If you introduce inheritance, check what the parent can observe before the child finishes initializing.
+When converting a constructor, test property ownership, enumeration and detached callbacks. For subclasses, check what the parent can observe before the child finishes initializing.
 
 ## References
 

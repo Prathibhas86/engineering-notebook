@@ -1,0 +1,59 @@
+---
+interface Props {
+  items: string[];
+  experiments?: Record<string, string>;
+}
+const { items, experiments = {} } = Astro.props;
+---
+
+<section aria-labelledby="summary" class="brief">
+  <h2 id="summary">60-second summary</h2>
+  <ul>
+    {items.map((item) => (
+      <li>{item}</li>
+    ))}
+  </ul>
+  {Object.keys(experiments).length > 0 && (
+    <div class="jumps">
+      <strong>Try it</strong>
+      {Object.entries(experiments).map(([id, label]) => (
+        <a href={'#' + id}>{label}</a>
+      ))}
+    </div>
+  )}
+</section>
+<style>
+  .brief {
+    margin-top: 1.25rem;
+    font:
+      1rem/1.55 Arial,
+      sans-serif;
+    background: var(--mint);
+    border-left: 3px solid var(--green);
+    padding: 1rem clamp(0.9rem, 3vw, 1.4rem);
+  }
+  .brief h2 {
+    font-size: 1.15rem;
+    margin: 0;
+  }
+  .brief ul {
+    padding-left: 1.2rem;
+    margin: 0.6rem 0;
+  }
+  .brief li + li {
+    margin-top: 0.28rem;
+  }
+  .brief li::marker {
+    color: var(--green);
+  }
+  .jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    align-items: baseline;
+    margin-top: 0.75rem;
+  }
+  .jumps a {
+    padding: 0.15rem 0;
+  }
+</style>
