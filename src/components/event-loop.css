@@ -1,0 +1,151 @@
+.runtime {
+  padding: clamp(12px, 2vw, 20px);
+  margin: 1.5rem 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font:
+    16px/1.45 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.runtime label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: bold;
+}
+.runtime select,
+.runtime-buttons button {
+  font: inherit;
+  font-size: 15px;
+  margin: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--muted);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--bg);
+  min-width: 0;
+}
+.runtime select {
+  width: 100%;
+}
+.runtime-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+.runtime-buttons button:first-child:enabled {
+  background: var(--green);
+  color: var(--bg);
+}
+.runtime-buttons button:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+  cursor: default;
+}
+.runtime-buttons button:enabled:hover {
+  text-decoration: underline;
+}
+.runtime-status {
+  padding: 12px;
+  background: var(--mint);
+  border-radius: 8px;
+  min-height: 7rem;
+}
+.runtime-status strong {
+  color: var(--green);
+}
+.runtime-panels {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.runtime-source,
+.runtime-list {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+.runtime-source ol {
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+  counter-reset: line;
+}
+.runtime-source li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  padding: 0.25rem 0;
+  counter-increment: line;
+  border-left: 3px solid transparent;
+}
+.runtime-source li::before {
+  content: counter(line);
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}
+.runtime-source li[aria-current] {
+  background: var(--mint);
+  border-color: var(--green);
+  font-weight: bold;
+}
+.runtime-source code {
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.runtime-work {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.runtime-list {
+  font-size: 14px;
+}
+.runtime-list span {
+  display: block;
+  color: var(--muted);
+}
+.runtime-list ol {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.runtime-list li {
+  padding: 2px 7px;
+  background: var(--mint);
+  color: var(--green);
+  border-radius: 4px;
+}
+.runtime .experiment {
+  margin: 12px 0 0;
+}
+@media (max-width: 690px) {
+  .runtime-panels {
+    grid-template-columns: 1fr;
+  }
+  .runtime-work {
+    grid-template-columns: 1fr 1fr;
+  }
+  .runtime-buttons button {
+    padding: 4px;
+    font-size: 14px;
+  }
+  .runtime-source li {
+    grid-template-columns: 1.5rem 1fr;
+  }
+  .runtime-status {
+    min-height: 9rem;
+  }
+  .runtime .experiment-heading {
+    padding: 8px;
+  }
+}

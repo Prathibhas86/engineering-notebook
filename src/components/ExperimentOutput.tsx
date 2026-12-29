@@ -16,7 +16,10 @@ export function useExperimentOutput() {
 export function ExperimentOutput({
   entries,
   clear,
-}: Pick<ReturnType<typeof useExperimentOutput>, 'entries' | 'clear'>) {
+  title = 'Output',
+}: Pick<ReturnType<typeof useExperimentOutput>, 'entries' | 'clear'> & {
+  title?: string;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = panel.current;
@@ -25,7 +28,7 @@ export function ExperimentOutput({
   return (
     <div className="experiment">
       <div className="experiment-heading">
-        <strong>Output</strong>
+        <strong>{title}</strong>
         <button type="button" onClick={clear} aria-disabled={!entries.length}>
           Clear output
         </button>

@@ -1,10 +1,10 @@
 # CodePen inventory and article roadmap
 
-**Article roadmap complete · 28 December 2026**
+**Two series complete, third series in progress · 28 December 2026**
 
-All seven articles are complete. The public CodePen inventory remains partial because some source pages could not be read.
+Seven articles are published across the first two series. The public CodePen inventory remains partial because some source pages could not be read.
 
-Ten distinct Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
+Sixteen distinct Pen URLs are known. Only the counter has a verified source snapshot. Its original JavaScript was supplied by the author. No live CodePen source was retrieved. The total number of public Pens is unknown.
 
 ## Coverage and access
 
@@ -98,6 +98,67 @@ The author supplied these four experiments for [part two](src/content/blog/javas
 | 1    | [Factory and Prototype](src/content/blog/factory-prototype-patterns.mdx) | Simple Factory selection, object delegation and copy rules. Links to all four fundamentals articles.                                    |
 | 2    | [Strategy and Facade](src/content/blog/strategy-facade-patterns.mdx)     | Compare conditional movement with runtime strategy selection and trace a separate controller coordinating movement, battery and status. |
 | 3    | [Robot simulator](src/content/blog/robot-simulator.mdx)                  | Series finale. Simple Factory, Prototype, Strategy and Facade in one interactive case study.                                            |
+
+## JavaScript Runtime and Async Programming
+
+**Series 3 · One article approved for publication · Three planned · Pen source review pending**
+
+The [article on this](src/content/blog/javascript-this-invocation.mdx#predict-the-callback-output) already compares regular and arrow timer callbacks. The [closures article](src/content/blog/javascript-closures-module-pattern.mdx#where-to-use-this-pattern) mentions retaining a debounce timer ID. Build on those examples to explain scheduling, coordination, cancellation and demand-driven execution. Keep the examples in a browser context and label any host-specific behavior.
+
+### Experiment mapping
+
+All six public pages returned HTTP 403 from Cloudflare on 28 December 2026. No matching JavaScript was found in the repository. The titles, implementations, observed outputs and article assignments are unverified. The order of the links carries no topic information.
+
+| Original experiment                               | Source status | Primary article    |
+| ------------------------------------------------- | ------------- | ------------------ |
+| [mdRZpRQ](https://codepen.io/psoms86/pen/mdRZpRQ) | HTTP 403      | Pending JavaScript |
+| [oNBrGwr](https://codepen.io/psoms86/pen/oNBrGwr) | HTTP 403      | Pending JavaScript |
+| [poRmoeM](https://codepen.io/psoms86/pen/poRmoeM) | HTTP 403      | Pending JavaScript |
+| [ZEeeaGy](https://codepen.io/psoms86/pen/ZEeeaGy) | HTTP 403      | Pending JavaScript |
+| [poeeLPw](https://codepen.io/psoms86/pen/poeeLPw) | HTTP 403      | Pending JavaScript |
+| [ZEeLXXL](https://codepen.io/psoms86/pen/ZEeLXXL) | HTTP 403      | Pending JavaScript |
+
+Once the JavaScript is supplied, compare each Pen's predicted and observed output. Assign it by the question it answers. A timer used to illustrate log order belongs in part 1, while a timer used to repeat requests belongs in part 3. Cross-link secondary concepts and consolidate duplicates. Record any inaccurate comment or assumption alongside the exact expression, observed result and a separately labeled correction.
+
+### Coverage and technical review
+
+The gaps below refer to the seven articles published before V11. The accuracy checks are questions for source review. No error has been attributed to any Pen.
+
+#### 1. [Understanding the JavaScript Runtime — Execution Contexts, Call Stack and Event Loop](src/content/blog/javascript-runtime-event-loop.mdx)
+
+V11 approved for publication. The six new examples are deterministic browser traces, independent of the unverified Pens. The [trace model](src/lib/event-loop.ts) and [React player](src/components/EventLoopSimulator.tsx) cover synchronous calls, nested calls, zero-delay timers, promise reactions, nested microtasks and async resumption. See [automated tests](tests/event-loop.test.mjs).
+
+- **Question:** Why can a callback scheduled first print last?
+- **Coverage gap:** Trace nested calls and returns, lexical environments, the call stack, browser tasks, microtask checkpoints and rendering opportunities. Revisit the timer example with a promise reaction added.
+- **Accuracy checks:** Separate lexical nesting from the dynamic call stack. Check whether any explanation assumes a single FIFO queue, a guaranteed paint after every task or immediate execution of a zero-delay timer. Include a microtask that queues another microtask during the same checkpoint.
+- **Visualization:** Step through a short script with synchronized stack, pending timers, runnable tasks, microtasks and output. Ask readers to predict the next log. Distinguish guaranteed order from browser-dependent timing.
+- **References:** [Execution model](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model) and [microtask guide](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide).
+
+#### 2. V12 · Promises, Async/Await and Concurrent Execution
+
+- **Question:** When do two independent requests start, and when can the UI use their results?
+- **Coverage gap:** Promise settlement, chaining and returned values, rejection propagation, awaiting dependencies, starting independent work together, and choosing between `Promise.all` and `Promise.allSettled`.
+- **Accuracy checks:** A promise executor runs synchronously. Awaiting an already fulfilled promise still defers the continuation. Check for claims that `Promise.all` starts work, guarantees parallel CPU execution or cancels siblings after rejection. Contrast result order with completion order.
+- **Visualization:** Compare sequential awaits and concurrent starts on a timeline. Let readers change simulated durations and reject one operation. Show start times, settlement order, the aggregate result and any work still running.
+- **References:** [await](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await) and [Promise.all](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all).
+
+#### 3. V13 · Timers, Polling and Asynchronous Error Handling
+
+- **Question:** What happens when a request takes longer than the polling interval?
+- **Coverage gap:** Compare fixed intervals with scheduling the next timeout after settlement. Cover overlapping requests, stale responses, bounded retries, backoff, cancellation and cleanup when a view closes.
+- **Accuracy checks:** Verify that the interval callback does not assume the previous promise has settled. An outer synchronous `try/catch` around timer registration cannot catch a later callback exception. Handle promise rejection where the work is awaited. Clearing a timer leaves in-flight work running unless it is separately cancelled. Guard against rescheduling after Stop.
+- **Visualization:** Use a controllable clock with slow responses, failures and Stop. Display active request count, retry delay and the last accepted response. Test stopping during a request and during backoff.
+- **References:** [Interval scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval) and [AbortController](https://developer.mozilla.org/en-US/docs/Web/API/AbortController).
+
+#### 4. V14 · Iterators and Generators — Controlling When Work Runs
+
+- **Question:** How can a consumer request just one more result and stop early?
+- **Coverage gap:** Distinguish iterable and iterator protocols, `Symbol.iterator`, `next()`, `value`, `done`, generator suspension, `yield`, completion and early cleanup. Connect async generators and `for await...of` to paginated requests.
+- **Accuracy checks:** Calling a generator function creates an iterator. Its body starts on the first advance. Check for confusion between yielded values and the final return value, automatically restarting an exhausted iterator, or assuming a synchronous generator is asynchronous. Check cleanup when iteration ends early.
+- **Visualization:** Step through a generator with Next, Return and Restart. Show the suspended line, local state and each result object. Compare with a paginated async generator that requests the next page only when needed.
+- **References:** [Iterators and generators](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators) and [for await...of](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for-await...of).
+
+For future demonstrations, reuse the notebook's prediction exercises and visible HTML output. Provide keyboard controls and a text trace alongside each diagram. Label simulated timing explicitly.
 
 ## Completing the inventory
 

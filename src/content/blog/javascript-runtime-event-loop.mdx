@@ -1,0 +1,175 @@
+---
+title: Understanding the JavaScript Runtime — Execution Contexts, Call Stack and Event Loop
+description: Trace a browser script one step at a time and see why a promise callback can run before a zero-delay timer registered earlier.
+pubDate: 2026-12-28T17:47:00Z
+category: JavaScript
+series: JavaScript Runtime and Async Programming
+tags: [runtime, call-stack, event-loop, microtasks]
+draft: false
+---
+
+import EventLoopSimulator from '../../components/EventLoopSimulator';
+import Prediction from '../../components/Prediction.astro';
+
+## Which callback gets there first?
+
+Read this browser script from top to bottom. The timer gets a head start. Does it print first?
+
+```js
+console.log('start');
+setTimeout(() => console.log('timer'), 0);
+Promise.resolve().then(() => {
+  console.log('promise');
+});
+console.log('end');
+```
+
+<Prediction
+  question="Which order will you see?"
+  choices={[
+    'start, timer, promise, end',
+    'start, end, timer, promise',
+    'start, end, promise, timer',
+  ]}
+  answer="start, end, promise, timer"
+  why="The script finishes first. The fulfilled promise queues a reaction that runs at a microtask checkpoint before the browser can select the timer task."
+/>
+
+The interesting question is what happens between `end` and the next line of output. To answer it, we need to separate the work JavaScript is doing now from work the browser can schedule for later.
+
+## The engine and its host
+
+The JavaScript engine parses and executes code. It implements language features such as functions, lexical scope and promises. The browser hosts that engine and provides the DOM, timers, networking and an event loop.
+
+When the engine evaluates `setTimeout(callback, 0)`, it calls a browser API. The call registers a timer and returns. The browser can track the delay while the engine continues executing the script. When the timer is eligible, the browser can queue a task to invoke the callback. There's no waiting timer frame sitting on the JavaScript call stack.
+
+## Trace the event loop
+
+Start with **Promise versus timer**. Step until the timer appears in the task queue. Then watch which callback reaches the stack first. Try the other experiments from the menu.
+
+<EventLoopSimulator client:load />
+
+These six examples were created for this article. The simulator plays **predefined educational traces**. It doesn't interpret arbitrary JavaScript or measure elapsed time. The highlighted line identifies a call site or active statement. Scheduling steps can have no active source line. The console shows the modeled output.
+
+The model shows one classic browser script, selected function calls, one timer task queue and a microtask queue. It omits built-in frames such as `console.log`. Timer readiness is placed early to illustrate that even a ready task must wait. The exact moment can differ in a real browser. Play advances at a reading pace. Step pauses playback and advances one frame.
+
+## Execution contexts and lexical scope
+
+Think of an execution context as the information the engine needs to run a particular piece of code. Evaluating a classic script creates a global execution context. Calling a function creates a function execution context with its own parameters and local bindings. A module instead runs in a module context with its own top-level scope.
+
+The call stack records who is waiting for whom. The lexical environment determines where a name is found. These can tell different stories.
+
+```js
+const label = 'global';
+
+function read() {
+  return label;
+}
+
+function caller() {
+  const label = 'local';
+  return read();
+}
+
+console.log(caller()); // global
+```
+
+When `read` runs, `caller` is beneath it on the stack. But `read` was defined outside `caller`, so the inner `label` isn't part of its lexical environment. The same mechanism lets [a closure retain access to a counter](../javascript-closures-module-pattern/) even after its creator returns.
+
+### Hoisting and the temporal dead zone
+
+Before executing the statements in a function body, the engine sets up bindings. Their initial states differ.
+
+```js
+function inspect() {
+  console.log(ready()); // true
+  console.log(count); // undefined
+  console.log(limit); // ReferenceError
+
+  function ready() {
+    return true;
+  }
+  var count = 1;
+  let limit = 2;
+}
+inspect();
+```
+
+The function declaration is already initialized. The `var` binding starts as `undefined`. The `let` binding exists but remains uninitialized until execution reaches its declaration. That interval is the **temporal dead zone**. Reading it throws, so this run never reaches either assignment. A `const` binding has the same early-access restriction.
+
+### Nested calls and recursion
+
+Choose **Synchronous execution** to see a function return to the script. Then try **Nested function calls**. When `inner` prints, the stack reads `inner → outer → Script` from top to bottom. The latest call returns first.
+
+Recursion puts the same function on the stack more than once, with different local values.
+
+```js
+function sum(n) {
+  if (n === 0) return 0;
+  return n + sum(n - 1);
+}
+
+console.log(sum(3)); // 6
+```
+
+At the deepest point there are four calls to `sum`, with `n` equal to 3, 2, 1 and 0. The return values travel back as 0, 1, 3 and 6. A missing base case or excessive depth can exhaust the stack.
+
+## How the browser chooses work
+
+For the main-thread examples here, JavaScript runs one piece of code at a time. A queued click handler can't interrupt an ordinary synchronous function halfway through. The browser can still receive input and continue network activity while that function runs.
+
+A browser event loop can have **multiple task queues**. User input and timers can come from different task sources. The browser has scheduling latitude across queues, so one universal first-in, first-out list would be misleading.
+
+For the opening example, follow these steps.
+
+1. **Run the script.** It prints `start`, registers a timer, schedules a promise reaction and prints `end`.
+2. **Perform a microtask checkpoint.** The reaction was queued because the promise was already fulfilled. It prints `promise`.
+3. **Run the timer task when selected.** The callback prints `timer`. Other browser work could intervene.
+
+The browser performs microtask checkpoints at specified points, including after a task. A checkpoint drains the microtask queue, including work added while it drains. Microtasks don't preempt the currently running JavaScript.
+
+### What if a microtask adds another one?
+
+Try **Nested microtasks**. The script queues A and B. When A runs, it queues C. B is already waiting, so the output is `script, A, B, C`. The browser doesn't need another task to reach C.
+
+### Where await fits
+
+In **Async/await ordering**, `load()` runs synchronously through its first `await`. It prints `before`, suspends and returns a promise to the caller. Only `load` pauses at `await`. The main thread stays free to run the caller, which prints `caller`. Even though the awaited promise is already fulfilled, the continuation runs later as a microtask and prints `resumed`.
+
+This distinction becomes important when deciding which requests can start together. The next article will cover promise composition and concurrent work.
+
+## Timers, rendering and a busy main thread
+
+In **Zero-delay timer**, the output is `start, end, timer`. A delay of zero requests an early opportunity. The delay can be extended by other work, timer clamping or background-tab throttling. In the [earlier timer example](../javascript-this-invocation/#predict-the-callback-output) we asked which receiver a callback gets. Here we're asking when the browser can invoke it.
+
+Imagine a click handler that changes a button to “Saving…” and then spends 300 milliseconds processing a large array. The DOM can change immediately while the visible button stays unchanged. The browser needs a rendering opportunity to display the update. **The browser can skip a rendering opportunity between tasks.** Even when there is an opportunity, the browser may have nothing to paint. Display timing, page visibility and whether anything needs updating all matter.
+
+Moving that whole calculation into `Promise.resolve().then(...)` can still delay the paint. The browser must finish the checkpoint. A microtask that continually queues another copy of itself can keep that checkpoint from completing, starving input tasks and rendering.
+
+For a sizable job, break work into bounded chunks that yield to later tasks or move suitable computation to a worker. For repeated network checks, avoid assuming the previous request finished just because the next timer fired. We'll return to that problem in the polling article.
+
+## Concurrency and parallelism
+
+A browser can have several requests in flight while a single main thread handles their callbacks. That's **concurrency**. **Parallelism** means work actually executes at the same time.
+
+```js
+const results = await Promise.all([first(), second()]);
+```
+
+In this module example, JavaScript evaluates `first()` and then `second()` before calling `Promise.all`. If each starts a network request and returns promptly, those requests can overlap. If each performs an expensive synchronous calculation, those calculations still run one after the other. `Promise.all` combines the results.
+
+### When to consider a Web Worker
+
+A dedicated worker runs JavaScript in a separate execution environment with its own event loop. A browser can run it in parallel with the main thread. For example, a worker could build a search index while the page continues responding to typing.
+
+The page sends data with `postMessage` and handles the worker's reply later. The worker has no direct access to the page's DOM. Startup and data transfer have costs, so measure the work before moving it. A worker is rarely necessary just to wait for a network response.
+
+## Takeaways
+
+When output looks surprising, identify the running context, mark where it returns or suspends, and list the microtasks waiting at the next checkpoint. Only then ask which task the browser might select. If the question is about what a user sees, check rendering opportunities separately.
+
+## References
+
+- [HTML Standard on event loops and rendering](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
+- MDN on the [JavaScript execution model](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model), [microtasks](https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide) and [await](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await)
+- MDN on [using Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)
